@@ -1,0 +1,3 @@
+{ "name": "echomap", "version": "0.1.0", "private": true, "type": "module",
+  "description": "EchoMap: FMCW acoustic ranging in the browser — your phone is a bat",
+  "scripts": { "test": "node --test", "demo": "python3 -m http.server 8000" } }

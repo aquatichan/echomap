@@ -1,0 +1,84 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { chirp, fft, estimateDistances, speedOfSound } from '../src/dsp.mjs';
+import { simulateRoom, roomRayDistance } from '../src/sim.mjs';
+
+test('FFT round-trip and known sine peak', () => {
+  const n = 1024, re = new Float64Array(n), im = new Float64Array(n);
+  for (let i = 0; i < n; i++) re[i] = Math.sin(2*Math.PI*32*i/n);
+  const orig = [...re]; fft(re, im);
+  let peak = 0; for (let i = 1; i < n/2; i++) if (Math.hypot(re[i],im[i]) > Math.hypot(re[peak],im[peak])) peak = i;
+  assert.equal(peak, 32); fft(re, im, true);
+  for (let i = 0; i < n; i++) assert.ok(Math.abs(re[i]-orig[i]) < 1e-9);
+});
+test('single wall recovered within 3 cm (synthetic)', () => {
+  const { received, reference, directLagSamples } = simulateRoom({ walls: [{distanceM:1.5, reflectivity:0.6}] });
+  const est = estimateDistances(received, reference, { directLag: directLagSamples });
+  assert.ok(est.length >= 1); assert.ok(Math.abs(est[0].distanceM - 1.5) <= 0.03, JSON.stringify(est));
+});
+test('two walls recovered, sorted, within 5 cm', () => {
+  const { received, reference, directLagSamples } = simulateRoom({
+    walls: [{distanceM:1.2, reflectivity:0.7},{distanceM:2.8, reflectivity:0.9}], noise: 0.02, seed: 3 });
+  const est = estimateDistances(received, reference, { directLag: directLagSamples, thresholdRatio: 0.15 });
+  const ds = est.map(e => e.distanceM);
+  assert.ok(ds.some(d => Math.abs(d-1.2) <= 0.05), JSON.stringify(ds));
+  assert.ok(ds.some(d => Math.abs(d-2.8) <= 0.05), JSON.stringify(ds));
+});
+test('distance sweep 0.5–4 m stays within 5 cm', () => {
+  for (const d of [0.5, 1, 2, 3, 4]) {
+    const { received, reference, directLagSamples } = simulateRoom({ walls: [{distanceM:d, reflectivity:0.8}], seed: d*10 });
+    const est = estimateDistances(received, reference, { directLag: directLagSamples });
+    assert.ok(est.some(e => Math.abs(e.distanceM-d) <= 0.05), `d=${d} est=${JSON.stringify(est)}`);
+  }
+});
+test('temperature changes speed of sound and estimate follows physics', () => {
+  assert.ok(speedOfSound(30) > speedOfSound(10));
+  const { received, reference, directLagSamples } = simulateRoom({ walls: [{distanceM:2, reflectivity:0.8}], tempC: 30 });
+  const est = estimateDistances(received, reference, { directLag: directLagSamples, tempC: 30 });
+  assert.ok(Math.abs(est[0].distanceM - 2) <= 0.03);
+});
+test('room ray geometry', () => {
+  assert.equal(roomRayDistance(0), 2.5); assert.equal(roomRayDistance(Math.PI/2), 2);
+  assert.ok(Math.abs(roomRayDistance(Math.PI/4) - 2.5/Math.cos(Math.PI/4)) < 1e-9 || roomRayDistance(Math.PI/4) <= 2.83);
+});
+test('chirp is windowed and bounded', () => {
+  const c = chirp({}); assert.ok(Math.max(...c.map(Math.abs)) <= 0.8); assert.ok(Math.abs(c[0]) < 0.01);
+});
+
+import { estimateVelocity, trackMovingTarget, reconstructRoom, averageCorrelations } from '../src/track.mjs';
+test('Doppler-by-ranging recovers approaching velocity (synthetic)', () => {
+  const r = trackMovingTarget({ startM: 3, velocityMps: -0.5, seconds: 2 });
+  assert.ok(Math.abs(r.velocityMps - -0.5) <= 0.05, JSON.stringify(r));
+  assert.equal(r.state, 'approaching'); assert.ok(r.samples.length >= 18);
+});
+test('stationary target reads stationary; receding reads receding', () => {
+  assert.equal(trackMovingTarget({startM:2, velocityMps:0}).state,'stationary');
+  assert.equal(trackMovingTarget({startM:1.5, velocityMps:0.4}).state,'receding');
+  assert.equal(estimateVelocity([{t:0,distanceM:2}]), null);
+});
+test('room reconstruction from polar sweep recovers 5x4 m room', async () => {
+  const { roomRayDistance } = await import('../src/sim.mjs');
+  const pts=[]; for(let i=0;i<72;i++){const a=i/72*Math.PI*2;pts.push({angleRad:a,distanceM:roomRayDistance(a)});}
+  const room=reconstructRoom(pts);
+  assert.ok(Math.abs(room.widthM-5)<=0.15, JSON.stringify(room));
+  assert.ok(Math.abs(room.depthM-4)<=0.15, JSON.stringify(room));
+});
+test('coherent averaging preserves signal peak, cuts noise floor', () => {
+  const sig=new Float64Array(100); sig[50]=10;
+  const corrs=Array.from({length:16},(_,k)=>{const c=new Float64Array(100);
+    for(let i=0;i<100;i++)c[i]=sig[i]+((k*37+i*13)%7-3)*0.3;return c;});
+  const avg=averageCorrelations(corrs);
+  assert.ok(avg[50]>9); assert.ok(avg[10]<1);
+});
+
+import { calibrateDirectLag, estimateLiveDistances } from '../src/dsp.mjs';
+test('live auto-calibration survives 150 ms unknown audio latency (synthetic)', () => {
+  // Real WebAudio round-trip latency is unknown and device-dependent. Simulate a
+  // 150 ms direct-path delay (7200 samples @48k) with a wall at 2.0 m: assuming
+  // zero latency finds nothing; auto-calibrating on the direct peak recovers it.
+  const { received, reference } = simulateRoom({
+    walls: [{ distanceM: 2.0, reflectivity: 0.8 }], seconds: 0.6,
+    directLagSamples: 7200, noise: 0.02, seed: 7 });
+  assert.ok(Math.abs(calibrateDirectLag(received, reference) - 7200) <= 2);
+  const { estimates } = estimateLiveDistances(received, reference, { thresholdRatio: 0.12, minDistanceM: 0.5 });
+  assert.ok(estimates.some(e => Math.abs(e.distanceM - 2.0) <= 0.05), JSON.stringify(estimates));
+});
