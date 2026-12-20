@@ -157,3 +157,35 @@ export function echoProfile(received, reference, opts = {}) {
   return { directLag, directMagnitude: 1, points, peaks, confidence, reason,
            confidentDistanceM: confidence === 'confident' ? top.distanceM : null };
 }
+
+// Preflight verdict vs a tape measure: the live-vs-real gate, computed on the
+// page so the user copies one report instead of transcribing reads. Pass =
+// median within max(15 cm, 10% of tape) and reads consistent; marginal =
+// within max(30 cm, 20%); anything else (or no reads) = fail. No tape
+// distance => verdict 'no-tape', error fields null, never invented.
+export function preflightReport({ reads = [], tapeM = null, directMs = null, tempC = 20 } = {}) {
+  const summary = summarizeReads(reads);
+  const tape = Number.isFinite(tapeM) && tapeM > 0 ? tapeM : null;
+  let verdict = 'fail', errorM = null, errorPct = null;
+  if (summary.count === 0) verdict = 'fail';
+  else if (tape === null) verdict = 'no-tape';
+  else {
+    errorM = Math.round((summary.medianM - tape) * 1000) / 1000;
+    errorPct = Math.round((errorM / tape) * 1000) / 10;
+    const a = Math.abs(errorM);
+    if (summary.reliable && a <= Math.max(0.15, 0.10 * tape)) verdict = 'pass';
+    else if (a <= Math.max(0.30, 0.20 * tape)) verdict = 'marginal';
+  }
+  const lines = [
+    `EchoMap preflight: ${verdict.toUpperCase()}`,
+    summary.count
+      ? `median ${summary.medianM.toFixed(2)} m (${summary.count}/5 chirps, spread ${(summary.spreadM * 100).toFixed(0)} cm${summary.reliable ? ', consistent' : ', INCONSISTENT'})`
+      : 'no echo peak in any chirp',
+    `reads: ${reads.length ? reads.map(d => d.toFixed(2)).join(', ') + ' m' : 'none'}`,
+  ];
+  if (tape !== null && errorM !== null)
+    lines.push(`tape ${tape.toFixed(2)} m, error ${errorM >= 0 ? '+' : ''}${(errorM * 100).toFixed(0)} cm (${errorPct >= 0 ? '+' : ''}${errorPct}%)`);
+  if (directMs !== null && Number.isFinite(directMs))
+    lines.push(`direct path auto-calibrated at ${directMs.toFixed(0)} ms, ${tempC} C`);
+  return { summary, tapeM: tape, errorM, errorPct, verdict, text: lines.join('\n') };
+}

@@ -140,3 +140,18 @@ test('echo profile refuses to fabricate a distance from noise', () => {
   assert.notEqual(p.confidence, 'confident', JSON.stringify(p));
   assert.equal(p.confidentDistanceM, null);
 });
+
+import { preflightReport } from '../src/dsp.mjs';
+test('preflight report passes close consistent reads vs tape', () => {
+  const r = preflightReport({ reads: [1.98, 2.02, 2.0, 2.05, 1.96], tapeM: 2.0, directMs: 141 });
+  assert.equal(r.verdict, 'pass', r.text);
+  assert.ok(Math.abs(r.errorM) <= 0.05, r.text);
+  assert.match(r.text, /tape 2\.00 m/);
+});
+test('preflight report fails far or empty reads, never invents tape error', () => {
+  assert.equal(preflightReport({ reads: [3.1, 3.2, 3.0], tapeM: 2.0 }).verdict, 'fail');
+  assert.equal(preflightReport({ reads: [], tapeM: 2.0 }).verdict, 'fail');
+  const noTape = preflightReport({ reads: [2.0, 2.01, 1.99] });
+  assert.equal(noTape.verdict, 'no-tape');
+  assert.equal(noTape.errorM, null);
+});

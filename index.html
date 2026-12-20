@@ -17,6 +17,8 @@ live accuracy depends on your phone's speaker/mic. Not a navigation or safety de
 </div>
 <label>Room temperature °C <input id="temp" type="number" value="20" style="width:5rem"></label>
 <label>Calibration offset (samples, live mode) <input id="cal" type="number" value="0" style="width:7rem"></label>
+<label>Tape-measure distance to wall, m (preflight — page computes error + verdict) <input id="tape" type="number" step="0.01" min="0" placeholder="e.g. 2.00" style="width:7rem"></label>
+<button id="copyReport" class="secondary" disabled>📋 Copy preflight report</button>
 <h2>Echo profile <span id="profileLabel">(run synthetic sweep or live chirp)</span></h2>
 <canvas id="profile" width="720" height="220"></canvas>
 <p style="margin:.3rem 0;color:#94a3b8">Correlation magnitude vs distance. Tall bar at 0 m = direct speaker→mic path (auto-calibration reference). Marked peaks = echoes. If no peak stands above the noise floor, EchoMap says <em>uncertain</em> instead of inventing a number.</p>
@@ -25,14 +27,14 @@ live accuracy depends on your phone's speaker/mic. Not a navigation or safety de
 <section style="background:#111827;border-radius:12px;padding:1rem;margin:1rem 0">
 <h2 style="margin-top:0">Proof, honestly labeled</h2>
 <ul>
-<li><strong>16/16 automated tests pass</strong> (<code>npm test</code>): FFT correctness, single/two-wall recovery, temperature physics, Doppler, room reconstruction, latency auto-calibration, 5-chirp median, echo-profile confidence.</li>
+<li><strong>18/18 automated tests pass</strong> (<code>npm test</code>): FFT correctness, single/two-wall recovery, temperature physics, Doppler, room reconstruction, latency auto-calibration, 5-chirp median, echo-profile confidence, tape-measure preflight verdict.</li>
 <li><strong>Synthetic validation:</strong> 240 simulated single-wall trials (0.6–4.0 m, noise, 40 seeds): 240/240 detected within 10 cm, p90 error 1.2 cm. <em>Simulated echoes only — live accuracy is device-dependent and not claimed.</em></li>
 <li><strong>Math:</strong> chirp 4→10 kHz, FFT matched filter (cross-correlation) of recording against transmitted chirp; each peak delay τ gives distance <code>d = c·τ/2</code>, c temperature-corrected.</li>
 <li>Zero dependencies, from-scratch DSP, runs in this page. Not a navigation, medical, or safety device.</li>
 </ul></section>
 <pre id="out">Press the synthetic sweep: a 5×4 m room, phone in the middle. Every angle runs the real detector on a simulated echo.</pre>
 <script type="module">
-import { estimateDistances, estimateLiveDistances, chirp, summarizeReads, echoProfile } from './src/dsp.mjs';
+import { estimateDistances, estimateLiveDistances, chirp, summarizeReads, echoProfile, preflightReport } from './src/dsp.mjs';
 import { simulateRoom, roomRayDistance } from './src/sim.mjs';
 import { trackMovingTarget, reconstructRoom } from './src/track.mjs';
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),out=document.getElementById('out');
@@ -91,6 +93,13 @@ document.getElementById('doppler').onclick=()=>{
   out.textContent=`Moving target (synthetic): ${r.samples.length} chirps, velocity ${r.velocityMps} m/s (${r.state}, truth -0.5), residual ${r.residualM} m.\n`+
   `Room reconstruction from sweep: ${room.widthM} × ${room.depthM} m (truth 5 × 4 m).`;
 };
+let lastReport='';
+document.getElementById('copyReport').onclick=async()=>{
+  if(!lastReport)return;
+  try{await navigator.clipboard.writeText(lastReport);
+    document.getElementById('copyReport').textContent='✅ Copied — paste it in chat';}
+  catch{out.textContent=lastReport+'\n(copy blocked by browser — select this text manually)';}
+};
 document.getElementById('live').onclick=async()=>{
   out.textContent='Requesting mic\u2026 turn volume up, point the phone at a wall 1\u20133 m away. One tap = 5 chirps.';
   try{
@@ -119,11 +128,17 @@ document.getElementById('live').onclick=async()=>{
           if(est.length){reads.push(est[0].distanceM);if(directMs===null)directMs=directLag/sr*1000;}
         }
         const s=summarizeReads(reads);
+        const tapeVal=parseFloat(document.getElementById('tape').value);
+        const report=preflightReport({reads,tapeM:Number.isFinite(tapeVal)?tapeVal:null,directMs,tempC:temp});
+        lastReport=report.text;
+        const copyBtn=document.getElementById('copyReport');
+        copyBtn.disabled=false;copyBtn.textContent='📋 Copy preflight report ('+report.verdict.toUpperCase()+')';
         profiles.forEach((p,k)=>{if(k<profiles.length-1){waterfallRows.push(p);}});
         drawProfile(profiles[profiles.length-1],'LIVE chirp 5/5 (rows above: all 5)');
         out.textContent=s.count?
           `Live wall estimate: ${s.medianM.toFixed(2)} m (median of ${s.count}/5 chirps, spread ${(s.spreadM*100).toFixed(0)} cm${s.reliable?', consistent':', INCONSISTENT \u2014 retry quieter/closer'})\nReads: ${reads.map(d=>d.toFixed(2)).join(', ')} m\nDirect path auto-calibrated at ${directMs.toFixed(0)} ms. Compare the median with a tape measure.`
           :'No echo peak in any of 5 chirps. Louder volume, closer/flatter wall, quieter room, then retry.';
+        out.textContent+='\n\n'+report.text+'\nTap "Copy preflight report" and paste it in chat.';
       }};
     src.connect(proc);proc.connect(ac.destination);
   }catch(err){out.textContent='Mic unavailable: '+err.message+'. The synthetic sweep still runs the full detector.';}
