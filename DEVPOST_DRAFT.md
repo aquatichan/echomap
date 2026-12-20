@@ -3,7 +3,7 @@
 **Tagline:** FMCW acoustic ranging in the browser: chirp, listen, and map the walls
 around you with a from-scratch FFT matched filter. No LiDAR, no app install.
 **Team:** Aaron Qin (solo)
-**Repo:** [PUBLIC REPO URL after Aaron's publish yes]
+**Repo:** https://github.com/aquatichan/echomap
 **Video:** [Aaron records per DEMO_SCRIPT.md, 2–3 min]
 
 ## What it does
