@@ -119,3 +119,24 @@ test('5-chirp segmented live read recovers wall under 150 ms latency + noise', (
   assert.ok(s.count >= 4, JSON.stringify(reads));
   assert.ok(Math.abs(s.medianM - wallM) <= 0.05, JSON.stringify({ reads, s }));
 });
+
+import { echoProfile } from '../src/dsp.mjs';
+import { simulateRoom as simRoom2 } from '../src/sim.mjs';
+test('echo profile peaks at the true wall and is confident', () => {
+  const { received, reference, directLagSamples } = simRoom2({ walls: [{ distanceM: 2.0, reflectivity: 0.8 }], noise: 0.02, seed: 7 });
+  const p = echoProfile(received, reference, { directLag: directLagSamples });
+  assert.equal(p.confidence, 'confident', p.reason);
+  assert.ok(Math.abs(p.confidentDistanceM - 2.0) <= 0.1, JSON.stringify(p.peaks));
+  assert.equal(p.points.length, 240);
+  const argmax = p.points.slice(12).reduce((a, b) => b.magnitude > a.magnitude ? b : a);
+  assert.ok(Math.abs(argmax.distanceM - 2.0) <= 0.15, JSON.stringify(argmax));
+});
+test('echo profile refuses to fabricate a distance from noise', () => {
+  const ref = chirp({});
+  let s = 99; const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648 - 0.5;
+  const noiseOnly = new Float64Array(48000 * 0.12);
+  for (let i = 0; i < noiseOnly.length; i++) noiseOnly[i] = rnd() * 0.05;
+  const p = echoProfile(noiseOnly, ref, { directLag: 240 });
+  assert.notEqual(p.confidence, 'confident', JSON.stringify(p));
+  assert.equal(p.confidentDistanceM, null);
+});

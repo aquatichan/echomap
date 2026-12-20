@@ -113,3 +113,47 @@ export function summarizeReads(reads) {
            spreadM: Math.round(spreadM * 1000) / 1000,
            reliable: ds.length >= 3 && spreadM <= 0.3 };
 }
+
+// Echo profile for visualization: correlation magnitude vs distance, binned,
+// normalized to the direct-path peak (=1 at 0 m). Also returns a confidence
+// verdict so the UI can say "uncertain" instead of fabricating a number:
+// a peak only counts as confident if it stands well above the correlation
+// noise floor in the search window. Pure noise / no echo => 'none'/'uncertain'
+// with no confident distance claimed.
+export function echoProfile(received, reference, opts = {}) {
+  const { sampleRate = 48000, tempC = 20, maxDistanceM = 6, minDistanceM = 0.3,
+          bins = 240, thresholdRatio = 0.12 } = opts;
+  const corr = matchedFilter(received, reference);
+  let directLag = opts.directLag;
+  if (directLag == null) { // auto-calibrate like live mode
+    let best = 0;
+    for (let i = 1; i < corr.length; i++) if (Math.abs(corr[i]) > Math.abs(corr[best])) best = i;
+    directLag = best;
+  }
+  const directMag = Math.abs(corr[Math.round(directLag)]) || 1;
+  const c = speedOfSound(tempC);
+  const lagFor = d => directLag + (2 * d / c) * sampleRate;
+  const lo = Math.max(0, Math.floor(lagFor(0))), hi = Math.min(corr.length - 1, Math.ceil(lagFor(maxDistanceM)));
+  const points = [];
+  for (let b = 0; b < bins; b++) {
+    const d0 = (b / bins) * maxDistanceM, d1 = ((b + 1) / bins) * maxDistanceM;
+    let m = 0;
+    for (let i = Math.max(lo, Math.floor(lagFor(d0))); i <= Math.min(hi, Math.ceil(lagFor(d1))); i++)
+      m = Math.max(m, Math.abs(corr[i]));
+    points.push({ distanceM: Math.round((d0 + d1) / 2 * 1000) / 1000, magnitude: m / directMag });
+  }
+  // Noise floor: median |corr| inside the echo search window.
+  const win = [];
+  for (let i = Math.floor(lagFor(minDistanceM)); i <= hi; i += 7) win.push(Math.abs(corr[i]));
+  win.sort((a, b) => a - b);
+  const floor = win.length ? win[Math.floor(win.length / 2)] : 0;
+  const peaks = findPeaks(corr, { minLag: Math.floor(lagFor(minDistanceM)), maxLag: hi, thresholdRatio })
+    .map(p => ({ distanceM: Math.round(((p.lag - directLag) / sampleRate) * c / 2 * 1000) / 1000,
+                 magnitude: p.magnitude / directMag, snr: floor > 0 ? p.magnitude / floor : Infinity }));
+  const top = peaks.length ? peaks.reduce((a, b) => b.magnitude > a.magnitude ? b : a) : null;
+  let confidence = 'none', reason = 'no echo peak above threshold';
+  if (top && top.snr >= 10 && top.magnitude >= 0.03) { confidence = 'confident'; reason = `peak ${top.snr.toFixed(0)}x noise floor`; }
+  else if (top) { confidence = 'uncertain'; reason = `peak only ${top.snr.toFixed(1)}x noise floor — not claiming a distance`; }
+  return { directLag, directMagnitude: 1, points, peaks, confidence, reason,
+           confidentDistanceM: confidence === 'confident' ? top.distanceM : null };
+}
