@@ -19,7 +19,7 @@ Rotate slowly and successive chirps sweep a polar map of the walls around you.
 - `src/track.mjs` — Doppler-by-ranging (repeated chirps → least-squares velocity,
   approaching/receding/stationary), polar-sweep room reconstruction, coherent
   multi-chirp correlation averaging.
-- `test/` — 12 tests, `node --test`.
+- `test/` — 14 tests, `node --test`.
 
 ## Measured (synthetic only — read this before quoting numbers)
 240 simulated single-wall trials (0.6–4.0 m, noise, 40 seeds): 240/240 detected

@@ -82,3 +82,40 @@ test('live auto-calibration survives 150 ms unknown audio latency (synthetic)', 
   const { estimates } = estimateLiveDistances(received, reference, { thresholdRatio: 0.12, minDistanceM: 0.5 });
   assert.ok(estimates.some(e => Math.abs(e.distanceM - 2.0) <= 0.05), JSON.stringify(estimates));
 });
+
+import { summarizeReads } from '../src/dsp.mjs';
+test('median of repeated live reads rejects one garbage chirp', () => {
+  const s = summarizeReads([1.98, 2.03, 0.61, 2.0, 1.95]);
+  assert.equal(s.medianM, 1.98); assert.equal(s.count, 5);
+  assert.equal(summarizeReads([]).medianM, null);
+  assert.equal(summarizeReads([2.0, 2.05, 1.97]).reliable, true);
+  assert.equal(summarizeReads([2.0, 2.9]).reliable, false);
+});
+test('5-chirp segmented live read recovers wall under 150 ms latency + noise', () => {
+  // Mirror index.html live mode: 5 chirps spaced 350 ms, each 350 ms segment
+  // auto-calibrated independently, first peak per segment, median across reads.
+  const sr = 48000, spacing = Math.round(sr * 0.35), wallM = 2.0;
+  const ref = chirp({ sampleRate: sr });
+  const c = speedOfSound(20), echoLag = Math.round(2 * wallM / c * sr);
+  const latency = Math.round(sr * 0.15);
+  const rec = new Float32Array(spacing * 5 + sr * 0.4);
+  let seed = 42; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648 - 0.5;
+  for (let k = 0; k < 5; k++) {
+    const base = k * spacing + latency;
+    for (let i = 0; i < ref.length; i++) {
+      rec[base + i] += ref[i];                       // direct speaker->mic
+      rec[base + echoLag + i] += 0.35 * ref[i];      // wall echo, attenuated
+    }
+  }
+  for (let i = 0; i < rec.length; i++) rec[i] += rnd() * 0.04;
+  const reads = [];
+  for (let k = 0; k < 5; k++) {
+    const seg = rec.slice(k * spacing, (k + 1) * spacing);
+    const { estimates } = estimateLiveDistances(seg, ref,
+      { sampleRate: sr, thresholdRatio: 0.12, minDistanceM: 0.5 });
+    if (estimates.length) reads.push(estimates[0].distanceM);
+  }
+  const s = summarizeReads(reads);
+  assert.ok(s.count >= 4, JSON.stringify(reads));
+  assert.ok(Math.abs(s.medianM - wallM) <= 0.05, JSON.stringify({ reads, s }));
+});

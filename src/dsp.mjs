@@ -100,3 +100,16 @@ export function estimateDistances(received, reference, { sampleRate = 48000, tem
     magnitude: p.magnitude, lag: p.lag,
   }));
 }
+
+// Summarize repeated live reads: median is robust to one garbage chirp
+// (a cough, a door, AGC pumping) in a way a single read or a mean is not.
+export function summarizeReads(reads) {
+  const ds = reads.filter(d => Number.isFinite(d)).sort((a, b) => a - b);
+  if (!ds.length) return { count: 0, medianM: null, spreadM: null, reliable: false };
+  const mid = Math.floor(ds.length / 2);
+  const medianM = ds.length % 2 ? ds[mid] : (ds[mid - 1] + ds[mid]) / 2;
+  const spreadM = ds[ds.length - 1] - ds[0];
+  return { count: ds.length, medianM: Math.round(medianM * 1000) / 1000,
+           spreadM: Math.round(spreadM * 1000) / 1000,
+           reliable: ds.length >= 3 && spreadM <= 0.3 };
+}
