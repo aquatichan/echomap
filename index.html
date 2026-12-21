@@ -175,46 +175,43 @@ window.__emReady=false;setTimeout(function(){if(!window.__emReady)show('app scri
 </script>
 </head>
 <body>
-<div class="fx-grid"></div><div class="fx-vignette"></div><div class="fx-scan"></div><div id="modeSweep"></div>
+<div class="fx-grid"></div>
 
 <header class="rail">
-  <div class="brand"><span class="logo">ECHOMAP</span><span class="sub">// SURVIVOR-SIDE ACOUSTIC VOID MAPPING</span></div>
+  <div class="brand"><span class="logo">EchoMap</span></div>
   <div class="rail-data">
     <span id="modeBadge" class="badge">IDLE</span>
-    <span class="kv"><i>HDG</i><b id="railHdg">---°</b></span>
-    <span class="kv"><i>FS</i><b id="railSr">-- kHz</b></span>
-    <span class="kv chirps"><i>CHIRPS</i><span id="chirpBar" class="seg"></span></span>
+    <span class="kv"><i>heading</i><b id="railHdg">---°</b></span>
   </div>
 </header>
 
 <nav class="secnav" role="tablist">
-  <button data-sec="sonar" class="on">Sonar</button><button data-sec="signals">Signals</button><button data-sec="preflight">Preflight</button><button data-sec="lab">Lab</button><button data-sec="about">About</button>
+  <button data-sec="sonar" class="on">Sonar</button><button data-sec="signals">Signals</button><button data-sec="preflight">Preflight</button><button data-sec="lab">Proof lab</button><button data-sec="about">About</button>
 </nav>
 
 <!-- ============ SONAR ============ -->
 <main class="sec show" data-sec="sonar">
   <section class="story">
     <h1>Your phone is a bat.</h1>
-    <p class="subtitle">Survivor-side acoustic void mapping — HOUND finds you; EchoMap helps you not need finding.</p>
-    <p class="note">Trapped, dark, no signal: the phone already in your pocket chirps (audible), listens, and maps the space around you — wall here, opening there. No hardware, no network, no ML. Physics in a browser tab. <b>Prototype — meters, not tens of meters. Not a safety device.</b></p>
+    <p class="subtitle">Trapped in the dark with no signal? The phone in your pocket chirps, listens for the echo, and shows you the nearest wall and the way out.</p>
+    <p class="note">No extra hardware, no network, just sound and physics in a browser tab. <b>Prototype: works at a few meters. Not a safety device.</b></p>
   </section>
   <section class="hero">
-    <div class="lblrow"><div class="lbl" id="bigLbl">Range · nearest wall</div><span id="stab" class="stab"></span></div>
+    <div class="lblrow"><div class="lbl" id="bigLbl">Nearest wall</div><span id="stab" class="stab"></span></div>
     <div id="big" class="idle">-.-- m</div>
-    <div id="bigSub">Tap <b>Find the void</b>, point the bottom of the phone at a wall 1.5–2 m away, volume max, then turn slowly in a full circle. No mic? <b>Try synthetic room</b>.</div>
+    <div id="bigSub">Tap <b>Find the void</b>, aim the bottom of the phone at a wall with the volume up, and turn slowly in a full circle (no mic? <b>Try synthetic room</b>).</div>
     <p id="exp" class="exp"></p>
     <div id="voidCard" class="void empty"><span id="voidArrow" class="arrow">↑</span><div><b id="voidOpen">Turn slowly in a full circle</b><span id="voidWall">to find the opening</span></div></div>
   </section>
   <section class="panel stage brk">
     <div class="ph"><div class="tabs seg-ctl"><button data-view="radar" class="on">Scope</button><button data-view="3d">3D</button><button data-view="plan">Plan</button></div><span id="viewNote" class="lbl"></span></div>
     <canvas id="cv" width="720" height="460"></canvas>
-    <p class="note" id="sweepNote">Range from sonar, bearing from the gyro. The 3D view is an <b>orientation-projected echo visualization (approximate)</b>. Drag to orbit.</p>
+    <p class="note" id="sweepNote">Distance comes from sound and direction from the phone's gyro; the 3D view is approximate (drag to orbit).</p>
   </section>
   <section class="telemetry">
-    <div class="cell"><i>Steady range</i><b id="tmMed">—</b></div>
-    <div class="cell"><i>Wobble (5 reads)</i><b id="tmSpread">—</b></div>
-    <div class="cell"><i>Echoes found (CFAR)</i><b><span id="tmCfar">—</span> <span id="tmQ" class="seg"></span></b></div>
-    <div class="cell"><i>Tracker (Kalman)</i><b id="tmTrk">—</b></div>
+    <div class="cell"><i>Distance</i><b id="tmMed">—</b></div>
+    <div class="cell"><i>Stability</i><b id="tmStab">—</b></div>
+    <div class="cell"><i>Quality</i><b><span id="tmQ" class="seg"></span> <span id="tmCfar">—</span></b></div>
   </section>
   <section class="extras">
     <button id="doppler">Walker demo</button><button id="arBtn">Camera overlay</button><button id="distress">Signal responders · exp</button>
@@ -228,33 +225,33 @@ window.__emReady=false;setTimeout(function(){if(!window.__emReady)show('app scri
 <main class="sec" data-sec="signals">
   <div class="grid2">
   <section class="panel">
-    <div class="ph"><h3>Movement · range + range rate (Kalman tracker)</h3></div><span id="trackLabel" class="note sub"></span>
+    <div class="ph"><h3>Movement</h3></div><span id="trackLabel" class="note sub"></span>
     <canvas id="track" width="720" height="150"></canvas>
-    <details><summary>How to read</summary><p class="note">Dots = raw CFAR ranges; line = Kalman range with ±2σ band. "Range rate" = change in range per second from successive chirps, not an acoustic Doppler shift. Approach / retreat gestures fire once per motion.</p></details>
+    <details><summary>How to read</summary><p class="note">Dots are single readings; the line is the smoothed distance, with a band showing how sure it is.</p></details>
   </section>
   <section class="panel">
-    <div class="ph"><h3>Echo strength · adaptive detection (CFAR)</h3></div><span id="cfarLabel" class="note sub"></span>
+    <div class="ph"><h3>Echo strength</h3></div><span id="cfarLabel" class="note sub"></span>
     <canvas id="cfar" width="720" height="200"></canvas>
-    <details><summary>How to read</summary><p class="note">Cell-averaging CFAR: the amber threshold follows the local noise floor (guard 10 + 48 training cells, nominal Pfa 1e-6; measured ≈0.1 false alarms/frame on seeded noise, because matched-filter cells are correlated). Green = detections with signal quality Q (peak / local background).</p></details>
+    <details><summary>How to read</summary><p class="note">An echo counts only when it rises above the amber noise line; green marks the walls it found.</p></details>
   </section>
   <section class="panel">
-    <div class="ph"><h3>Sound picture · chirp vs echo (spectrogram)</h3></div><span id="specLabel" class="note sub">direct chirp vs its echo</span>
+    <div class="ph"><h3>Sound picture</h3></div><span id="specLabel" class="note sub">direct chirp vs its echo</span>
     <canvas id="spec" width="720" height="190"></canvas>
-    <details><summary>How to read</summary><p class="note">0–12 kHz vs time after the direct arrival. The chirp sweeps 4→10 kHz in 50 ms; its echo is the same sweep shifted right by τ = 2d/c.</p></details>
+    <details><summary>How to read</summary><p class="note">The echo is the same rising sweep as the chirp, shifted right by the time sound takes to reach the wall and come back.</p></details>
   </section>
   <section class="panel">
-    <div class="ph"><h3>Echo vs distance (matched filter)</h3></div><span id="profileLabel" class="note sub">run Synthetic or Live sweep</span>
+    <div class="ph"><h3>Echo vs distance</h3></div><span id="profileLabel" class="note sub">tap Find the void or Try synthetic room</span>
     <canvas id="profile" width="720" height="220"></canvas>
     <canvas id="waterfall" width="720" height="120" style="margin-top:var(--s2)"></canvas>
-    <details><summary>How to read</summary><p class="note">Correlation magnitude vs distance. Tall bar at 0 m = direct speaker→mic path (latency reference). If no peak stands above the noise floor, EchoMap says <b>uncertain</b> instead of inventing a number. Below: range waterfall, one row per chirp.</p></details>
+    <details><summary>How to read</summary><p class="note">The bar at 0 m is the phone hearing itself; if no peak stands above the noise, EchoMap says <b>uncertain</b> instead of guessing.</p></details>
   </section>
   </div>
 </main>
 
 <!-- ============ PREFLIGHT ============ -->
 <main class="sec" data-sec="preflight">
-  <section class="panel brk">
-    <div class="ph"><h3>Preflight · tape-measure check</h3><span class="note">the only live accuracy claim</span></div>
+  <section class="panel">
+    <div class="ph"><h3>Tape-measure check</h3><span class="note">the only live accuracy claim</span></div>
     <ol class="steps">
       <li><span>Stand 1.5–2 m from a flat wall, volume max, and measure it.</span>
         <label class="inline">Tape distance m <input id="tape" type="number" step="0.01" min="0" placeholder="2.00" style="width:6rem"></label></li>
@@ -272,7 +269,7 @@ window.__emReady=false;setTimeout(function(){if(!window.__emReady)show('app scri
 <!-- ============ LAB ============ -->
 <main class="sec" data-sec="lab">
   <section class="panel">
-    <div class="ph"><h3>Blank room maps nothing. Here's the table.</h3><span class="note">seeded · deterministic · replayable</span></div>
+    <div class="ph"><h3>Proof lab</h3><span class="note">seeded · deterministic · replayable</span></div>
     <div class="group"><span class="lbl">Scenario</span>
       <label class="inline"><select id="labScenario"></select></label><label class="inline">seed <input id="labSeed" type="number" value="1" style="width:4.5rem"></label>
       <button id="labRun" class="primary">Run</button><button id="labTable">All scenarios</button></div>
@@ -291,7 +288,7 @@ window.__emReady=false;setTimeout(function(){if(!window.__emReady)show('app scri
 <!-- ============ ABOUT ============ -->
 <main class="sec" data-sec="about">
 <section class="panel proof">
-<div class="ph"><h3>Blank room maps nothing. Here's the proof.</h3></div><p class="note">The no-target scenario confirms 0 tracks and maps no room; run the full table in the <b>Lab</b> tab. Synthetic numbers are labelled SYNTHETIC; the only live accuracy claim is your own tape-measure preflight.</p>
+<div class="ph"><h3>Blank room maps nothing. Here's the proof.</h3></div><p class="note">The no-target scenario confirms 0 tracks and maps no room; run the full table in the <b>Proof lab</b> tab. Synthetic numbers are labelled SYNTHETIC; the only live accuracy claim is your own tape-measure preflight.</p>
 <p class="note">Labels: <span class="badge live">LIVE</span> = your mic now · <span class="badge exp">RECORDED</span> = replayed export · <span class="badge sim">SYNTHETIC</span> = simulated echoes with known ground truth · <span class="badge exp">EXPERIMENTAL</span> = shown with confidence, never asserted.</p>
 <ul>
 <li><strong>82/82 automated tests pass</strong> (<code>npm test</code>), all seeded and deterministic: FFT, matched filter, latency auto-calibration, CFAR (0/1/2 targets, rising noise floor, strong direct path), coherent integration (incl. phase-drift failure), Kalman tracker (approach/retreat, occlusion, outlier, track loss), gesture false-trigger test, proof-mode replay, super-resolution (incl. failure cases), coded waveforms, material classifier, RT60, micro-motion (incl. empty scene), bistatic clock offset/drift, SLAM trajectory + loop closure, floor plan, bat-vision timing.</li>
@@ -333,7 +330,7 @@ const $=id=>document.getElementById(id), out=$('out');
 const DPR=Math.min(2,devicePixelRatio||1);
 function hidpi(c,x,w,h){c.width=w*DPR;c.height=h*DPR;x.setTransform(DPR,0,0,DPR,0,0);}
 const cv=$('cv'),ctx=cv.getContext('2d');hidpi(cv,ctx,720,460);
-const C={accent:'#7fe9ff',ok:'#39ff88',warn:'#ff7b72',direct:'#ffc069',dim:'#5e8a73',line:'#12241c',sim:'#b9a3ff',text:'#eafff2'};
+const C={accent:'#39ff88',ok:'#39ff88',unc:'#ffc069',warn:'#ff7b72',direct:'#7fe9ff',dim:'#5e8a73',line:'#12241c',sim:'#8fb8a2',text:'#eafff2'};
 const MONO='ui-monospace,"SF Mono",Menlo,Consolas,monospace';
 
 // ---------------- shared state ----------------
@@ -342,36 +339,28 @@ const S={ view:'radar', sweep:[], sweepSource:null, sweepTruth:null, plan:null, 
   bat:{open:false, emitAt:0, walls:[], source:null, heading:null}, heading:null };
 // ---------------- HUD layer (presentation only) ----------------
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
-const HUD={reads:[],lastMode:null,decodeT:0};
-function fxModeSweep(){if(RM.matches)return;const m=$('modeSweep');m.classList.remove('go');void m.offsetWidth;m.classList.add('go');}
-function decodeTo(el,final){
-  if(RM.matches||el.textContent===final){el.textContent=final;return;}
-  const glyphs='0123456789.#/<>-',t0=performance.now(),id=++HUD.decodeT;
-  const step=now=>{if(id!==HUD.decodeT)return;const k=Math.min(1,(now-t0)/260);
-    el.textContent=[...final].map((ch,i)=>(ch===' '||i<k*final.length)?ch:glyphs[(Math.random()*glyphs.length)|0]).join('');
-    if(k<1)requestAnimationFrame(step);else el.textContent=final;};
-  requestAnimationFrame(step);}
+const HUD={reads:[],lastMode:null};
 function segBar(el,cells){el.innerHTML=cells.map(c=>`<span class="${c}"></span>`).join('');}
 function hudRead(d){HUD.reads.push(d);if(HUD.reads.length>10)HUD.reads.shift();
-  segBar($('chirpBar'),Array.from({length:10},(_,i)=>{const v=HUD.reads[i-10+HUD.reads.length];return v===undefined?'':v==null?'unc':'ok';}));
   const ok=HUD.reads.slice(-5).filter(v=>v!=null).sort((a,b)=>a-b);
   $('tmMed').textContent=ok.length?ok[ok.length>>1].toFixed(2)+' m':'—';
-  $('tmSpread').textContent=ok.length>1?'±'+((ok.at(-1)-ok[0])*50).toFixed(1)+' cm':'—';}
-function hudCfar(res){const n=res?.detections?.length??0;$('tmCfar').textContent=String(n);
+}
+function hudCfar(res){const n=res?.detections?.length??0;
   const q=n?Math.max(...res.detections.map(d=>d.qualityDb)):0;HUD.lastQ=n?q:null;const lv=Math.max(0,Math.min(8,Math.round(q/4)));
+  $('tmCfar').textContent=!n?'no echo':lv<=2?'weak':lv<=4?'fair':'strong';
   segBar($('tmQ'),Array.from({length:8},(_,i)=>i<lv?(lv<=2?'bad':lv<=4?'unc':'ok'):''));}
-function hudTrack(st){if(!st){$('tmTrk').textContent='—';return;}
-  $('tmTrk').textContent=st.state==='none'?'SEARCH':st.state.toUpperCase()+(st.range!=null?` ${st.range.toFixed(2)}m ${st.rate>=0?'+':''}${st.rate.toFixed(2)}`:'');}
 function hudVerdict(v){const b=$('big'),h=document.querySelector('.hero');const fail=String(v).toLowerCase()==='fail';
-  b.classList.toggle('fail',fail);h.classList.toggle('fail',fail);$('bigLbl').textContent=fail?'PREFLIGHT FAIL · check volume, distance, and the tape':'Range · preflight '+String(v).toUpperCase();}
+  b.classList.toggle('fail',fail);h.classList.toggle('fail',fail);$('bigLbl').textContent=fail?'PREFLIGHT FAIL · check volume, distance, and the tape':'Nearest wall · preflight '+String(v).toUpperCase();}
 function setMode(kind,text){if(kind!=='live')setStab(null);const b=$('modeBadge');b.className='badge'+(kind==='live'?' live':kind==='sim'?' sim':'');b.textContent=kind==='live'?'LIVE':kind==='sim'?'SYNTHETIC':'IDLE';
-  if(kind!==HUD.lastMode){HUD.lastMode=kind;fxModeSweep();}if(text)$('bigSub').textContent=text;}
+  HUD.lastMode=kind;if(text)$('bigSub').textContent=text;}
 function setBig(d,sub){const b=$('big'),h=document.querySelector('.hero');const unc=d==null;
   b.classList.toggle('unc',unc);b.classList.remove('fail','idle');h.classList.toggle('unc',unc);h.classList.remove('fail');
-  $('bigLbl').textContent=unc?'NO ECHO — face a flat wall, volume max':'Range · nearest wall';
-  decodeTo(b,unc?'uncertain':d.toFixed(2)+' m');hudRead(unc?null:d);if(sub)$('bigSub').textContent=sub;}
-function setStab(st){const c=$('stab');if(!st){c.className='stab';c.textContent='';return;}c.className='stab '+st.state.toLowerCase();
+  $('bigLbl').textContent=unc?'No echo — face a flat wall, volume up':'Nearest wall';
+  b.textContent=unc?'uncertain':d.toFixed(2)+' m';hudRead(unc?null:d);if(sub)$('bigSub').textContent=sub;}
+function setStab(st){const c=$('stab');$('big').classList.toggle('locked',!!st&&st.state==='LOCKED');
+  if(!st){c.className='stab';c.textContent='';$('tmStab').textContent='—';return;}c.className='stab '+st.state.toLowerCase();
   c.textContent=st.state+(st.stdM!=null?` ±${(st.stdM*100).toFixed(1)} cm`:'');
+  $('tmStab').textContent=st.state.charAt(0)+st.state.slice(1).toLowerCase()+(st.stdM!=null?` ±${(st.stdM*100).toFixed(1)} cm`:'');
   $('tmMed').textContent=st.medianM!=null?st.medianM.toFixed(2)+' m':'—';}
 function updateVoid(){const pts=S.sweep;const v=pts.length>=12?findVoid(pts,{expectedM:roomExpectation(pts)}):null;S.void=v;const el=$('voidCard');
   if(!v){el.className='void empty';$('voidOpen').textContent=pts.length?'Keep turning…':'Turn slowly in a full circle';$('voidWall').textContent=pts.length?`${Math.min(100,Math.round(headingCoverageDeg(pts.filter(p=>p.distanceM!=null))/3.6))}% of the circle heard`:'to find the opening';$('voidArrow').style.transform='';return;}
@@ -392,7 +381,7 @@ const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;co
   r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.18,'rgba(255,255,255,.55)');r.addColorStop(.5,'rgba(255,255,255,.12)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return c;})();
 const tinted={};function sprite(rgb){if(tinted[rgb])return tinted[rgb];const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.drawImage(GLOW,0,0);g.globalCompositeOperation='source-in';g.fillStyle=`rgb(${rgb})`;g.fillRect(0,0,64,64);return tinted[rgb]=c;}
 function glowAt(x,y,size,rgb,a){ctx.globalAlpha=a;ctx.drawImage(sprite(rgb),x-size/2,y-size/2,size,size);ctx.globalAlpha=1;}
-function srcRGB(){return S.sweepSource==='live'?'57,255,136':S.sweepSource==='sim'?'127,233,255':'143,184,162';}
+function srcRGB(){return S.sweepSource?'57,255,136':'143,184,162';}
 // track newly-arrived points (for blip brighten + 3D echo bursts); bounded
 function trackArrivals(now){const n=S.sweep.length;if(n<FX.lastN)FX.lastN=0;
   for(let i=FX.lastN;i<n;i++){const p=S.sweep[i];FX.born.set(p,now);
@@ -435,11 +424,11 @@ function drawRadar(now){const W=720,H=460,CX=CX0,CY=CY0,SC=SC0,R=4.2*SC;ctx.clea
     lines.forEach((l,i)=>{ctx.fillStyle=i===0?C.ok:'#eafff2';ctx.fillText(l,tx+7,ty+15+i*14);});};
   if(FX.lock&&S.sweep.includes(FX.lock)){const p=FX.lock,q=toXY(p),x=CX+q.x*SC,y=CY-q.y*SC,k=easeExpo(Math.min(1,(now-FX.lockT)/400)),s=26-12*k;
     const ab=RM.matches?0:Math.max(0,1-(now-FX.lockT)/350)*3;
-    for(const [col,dx] of ab?[['rgba(255,123,114,.8)',-ab],['rgba(127,233,255,.8)',ab],['#39ff88',0]]:[['#39ff88',0]]){ctx.strokeStyle=col;ctx.lineWidth=1.5;
+    for(const [col,dx] of [['#39ff88',0]]){ctx.strokeStyle=col;ctx.lineWidth=1.5;
       for(const [sx,sy] of [[-1,-1],[1,-1],[1,1],[-1,1]]){ctx.beginPath();ctx.moveTo(x+dx+sx*s,y+sy*s-sy*6);ctx.lineTo(x+dx+sx*s,y+sy*s);ctx.lineTo(x+dx+sx*s-sx*6,y+sy*s);ctx.stroke();}}
     ctx.lineWidth=1;tagFor(p,true);}
   else if(last)tagFor(last,false);
-  if(!n){ctx.fillStyle=C.dim;ctx.font='12px '+MONO;ctx.textAlign='center';ctx.fillText('NO CONTACTS — tap Synthetic, or Live sweep and turn slowly',CX,H-26);ctx.textAlign='left';}
+  if(!n){ctx.fillStyle=C.dim;ctx.font='12px '+MONO;ctx.textAlign='center';ctx.fillText('No contacts yet: tap Find the void and turn slowly, or Try synthetic room',CX,H-26);ctx.textAlign='left';}
   const cov=n?Math.round(headingCoverageDeg(S.sweep.filter(p=>p.distanceM!=null))/3.6):0;
   label3(`${S.sweepSource?S.sweepSource.toUpperCase()+' · ':''}${n} pts · coverage ${cov}% · ${S.plan?'plan OK':n?'partial sweep — keep rotating':'rotate to map'}`);}
 function label3(t){ctx.fillStyle=S.sweepSource==='live'?C.ok:S.sweepSource==='sim'?C.sim:C.dim;ctx.font='600 11px '+MONO;ctx.fillText(t,10,452);}
@@ -454,16 +443,16 @@ function drawPlan(){const W=720,H=460;ctx.clearRect(0,0,W,H);const pts=S.sweep.f
   const P=p=>[ox+p.x*sc,oy-p.y*sc];
   ctx.strokeStyle=C.line;for(let gx=Math.floor(minX);gx<=maxX;gx++){ctx.beginPath();ctx.moveTo(...P({x:gx,y:minY}));ctx.lineTo(...P({x:gx,y:maxY}));ctx.stroke();}
   for(let gy=Math.floor(minY);gy<=maxY;gy++){ctx.beginPath();ctx.moveTo(...P({x:minX,y:gy}));ctx.lineTo(...P({x:maxX,y:gy}));ctx.stroke();}
-  ctx.fillStyle='rgba(127,233,255,.10)';ctx.strokeStyle=C.accent;ctx.lineWidth=3;ctx.beginPath();poly.forEach((p,i)=>i?ctx.lineTo(...P(p)):ctx.moveTo(...P(p)));ctx.closePath();ctx.fill();ctx.stroke();ctx.lineWidth=1;
+  ctx.fillStyle='rgba(57,255,136,.08)';ctx.strokeStyle=C.accent;ctx.lineWidth=3;ctx.beginPath();poly.forEach((p,i)=>i?ctx.lineTo(...P(p)):ctx.moveTo(...P(p)));ctx.closePath();ctx.fill();ctx.stroke();ctx.lineWidth=1;
   ctx.fillStyle='rgba(143,184,162,.6)';for(const p of pts){const q=toXY(p);ctx.fillRect(...P(q).map(v=>v-1.5),3,3);}
   ctx.font='600 14px '+MONO;
   const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
   const e1=mid(poly[0],poly[1]),e2=mid(poly[3],poly[0]);
   ctx.fillStyle=C.text||'#eafff2';ctx.fillStyle='#eafff2';
   ctx.fillText(`${S.plan.widthM.toFixed(2)} m`,P(e1)[0]-24,P(e1)[1]+20);ctx.save();ctx.translate(P(e2)[0]-10,P(e2)[1]+24);ctx.rotate(-Math.PI/2);ctx.fillText(`${S.plan.depthM.toFixed(2)} m`,0,0);ctx.restore();
-  for(const w of S.plan.walls){const [x,y]=P(w.foot);ctx.strokeStyle='rgba(255,192,105,.5)';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(...P({x:0,y:0}));ctx.lineTo(x,y);ctx.stroke();ctx.setLineDash([]);
-    const [lx,ly]=P({x:w.foot.x*0.78,y:w.foot.y*0.78});ctx.fillStyle=C.direct;ctx.textAlign='center';ctx.fillText(`Wall ${w.label} ${w.distanceM.toFixed(2)} m`,lx,ly+5);ctx.textAlign='left';}
-  for(const c of S.corners){const [x,y]=P(toXY(c));ctx.strokeStyle=c.kind==='corner'?C.ok:C.warn;ctx.strokeRect(x-5,y-5,10,10);}
+  for(const w of S.plan.walls){const [x,y]=P(w.foot);ctx.strokeStyle='rgba(143,184,162,.45)';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(...P({x:0,y:0}));ctx.lineTo(x,y);ctx.stroke();ctx.setLineDash([]);
+    const [lx,ly]=P({x:w.foot.x*0.78,y:w.foot.y*0.78});ctx.fillStyle=C.text;ctx.textAlign='center';ctx.fillText(`Wall ${w.label} ${w.distanceM.toFixed(2)} m`,lx,ly+5);ctx.textAlign='left';}
+  for(const c of S.corners){const [x,y]=P(toXY(c));ctx.strokeStyle=c.kind==='corner'?C.ok:C.unc;ctx.strokeRect(x-5,y-5,10,10);}
   ctx.fillStyle=C.direct;ctx.beginPath();ctx.arc(...P({x:0,y:0}),5,0,7);ctx.fill();
   if(S.pose){const [px,py]=P(S.pose);ctx.strokeStyle=C.ok;ctx.beginPath();ctx.arc(px,py,Math.max(6,S.pose.spreadM*sc),0,7);ctx.stroke();ctx.fillStyle=C.ok;ctx.fillText('phone pose (SLAM, approximate)',px+8,py+16);}
   label3(`${S.sweepSource?.toUpperCase()} floor plan ${S.plan.widthM.toFixed(2)} × ${S.plan.depthM.toFixed(2)} m · ${S.plan.rotationDeg}° · fit residual ${(S.plan.fitErrorM*100).toFixed(0)} cm · □ corner`);}
@@ -480,9 +469,9 @@ function draw3D(now){const W=720,H=460;ctx.clearRect(0,0,W,H);
       const cs=[[a.x,a.y,0],[b.x,b.y,0],[b.x,b.y,ZH],[a.x,a.y,ZH]].map(pr);
       return {cs,depth:cs.every(Boolean)?cs.reduce((s,c)=>s+c.depth,0)/4:-1};}).filter(q=>q.depth>0).sort((p,q)=>q.depth-p.depth);
     for(const q of quads){const f=fog(q.depth),path=()=>{ctx.beginPath();q.cs.forEach((c,i)=>i?ctx.lineTo(c.x,c.y):ctx.moveTo(c.x,c.y));ctx.closePath();};
-      const g=ctx.createLinearGradient(0,Math.min(q.cs[0].y,q.cs[1].y),0,Math.min(q.cs[2].y,q.cs[3].y));g.addColorStop(0,`rgba(127,233,255,${(.16*f).toFixed(3)})`);g.addColorStop(1,`rgba(127,233,255,${(.02*f).toFixed(3)})`);
-      path();ctx.fillStyle=g;ctx.fill();ctx.globalCompositeOperation='lighter';ctx.strokeStyle=`rgba(127,233,255,${(.18*f).toFixed(3)})`;ctx.lineWidth=5;ctx.stroke();
-      ctx.strokeStyle=`rgba(190,245,255,${(.75*f).toFixed(3)})`;ctx.lineWidth=1.2;ctx.stroke();ctx.globalCompositeOperation='source-over';ctx.lineWidth=1;}}
+      const g=ctx.createLinearGradient(0,Math.min(q.cs[0].y,q.cs[1].y),0,Math.min(q.cs[2].y,q.cs[3].y));g.addColorStop(0,`rgba(57,255,136,${(.12*f).toFixed(3)})`);g.addColorStop(1,`rgba(57,255,136,${(.02*f).toFixed(3)})`);
+      path();ctx.fillStyle=g;ctx.fill();ctx.globalCompositeOperation='lighter';ctx.strokeStyle=`rgba(57,255,136,${(.14*f).toFixed(3)})`;ctx.lineWidth=5;ctx.stroke();
+      ctx.strokeStyle=`rgba(190,255,215,${(.7*f).toFixed(3)})`;ctx.lineWidth=1.2;ctx.stroke();ctx.globalCompositeOperation='source-over';ctx.lineWidth=1;}}
   // echo columns + additive base sprites
   const pts=S.sweep.filter(p=>p.distanceM!=null),rgb=srcRGB(),CH=2.4;
   const proj=pts.map(p=>{const q=toXY(p);return {p,a:pr([q.x,q.y,0]),b:pr([q.x,q.y,CH])};}).filter(o=>o.a&&o.b).sort((p,q)=>q.a.depth-p.a.depth);
@@ -502,10 +491,10 @@ function draw3D(now){const W=720,H=460;ctx.clearRect(0,0,W,H);
   // phone + heading
   const o=pr([0,0,0]),t=pr([0,0,1.2]);if(o&&t){ctx.strokeStyle=C.direct;ctx.beginPath();ctx.moveTo(o.x,o.y);ctx.lineTo(t.x,t.y);ctx.stroke();ctx.fillStyle=C.direct;ctx.fillRect(o.x-3,o.y-5,6,10);}
   if(S.heading!=null){const q=toXY({headingDeg:S.heading,distanceM:1}),a=pr([0,0,.05]),b=pr([q.x,q.y,.05]);if(a&&b){ctx.strokeStyle=C.direct;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}}
-  if(!pts.length){ctx.fillStyle=C.dim;ctx.font='12px '+MONO;ctx.textAlign='center';ctx.fillText('NO ECHO COLUMNS YET — run Synthetic or a Live sweep',360,40);ctx.textAlign='left';}
+  if(!pts.length){ctx.fillStyle=C.dim;ctx.font='12px '+MONO;ctx.textAlign='center';ctx.fillText('No echoes yet: tap Find the void or Try synthetic room',360,40);ctx.textAlign='left';}
   label3(`${S.sweepSource?S.sweepSource.toUpperCase()+' · ':''}3D echo (approximate) · ${pts.length} columns${S.plan?` · ${S.plan.widthM.toFixed(1)} × ${S.plan.depthM.toFixed(1)} m`:''}`);}
 function drawMain(now){if(S.view==='3d')draw3D(now);else if(S.view==='plan')drawPlan();else drawRadar(now);S.dirty=false;}
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{S.view=b.dataset.view;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));fxModeSweep();S.dirty=true;});
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{S.view=b.dataset.view;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));S.dirty=true;});
 // orbit / pinch
 const ptrs=new Map();let pinch0=null;
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});S.lastInteract=performance.now();});
@@ -524,7 +513,7 @@ const waterfallRows=[];
 function drawWaterfall(){wctx.clearRect(0,0,720,120);
   waterfallRows.slice(-24).forEach((row,r)=>{row.points.forEach((pt,i)=>{
     const v=Math.min(1,Math.sqrt(pt.magnitude));
-    wctx.fillStyle=`rgba(127,233,255,${v.toFixed(3)})`;
+    wctx.fillStyle=`rgba(57,255,136,${v.toFixed(3)})`;
     wctx.fillRect(i/row.points.length*720,r*5,720/row.points.length+1,5);});});
   wctx.fillStyle='#5e8a73';wctx.fillText('0 m',4,116);wctx.fillText('6 m',690,116);}
 function drawProfile(p,label){
@@ -533,11 +522,11 @@ function drawProfile(p,label){
   const maxM=6,x=d=>40+d/maxM*660,y=v=>190-Math.min(1,v)*165;
   pctx.strokeStyle='#12241c';pctx.fillStyle='#5e8a73';
   for(let d=0;d<=6;d++){pctx.beginPath();pctx.moveTo(x(d),15);pctx.lineTo(x(d),190);pctx.stroke();pctx.fillText(d+' m',x(d)-8,208);}
-  pctx.strokeStyle='#7fe9ff';pctx.lineWidth=2;pctx.beginPath();
+  pctx.strokeStyle='#39ff88';pctx.lineWidth=2;pctx.beginPath();
   p.points.forEach((pt,i)=>{const px=x(pt.distanceM),py=y(pt.magnitude);i?pctx.lineTo(px,py):pctx.moveTo(px,py);});
   pctx.stroke();pctx.lineWidth=1;
-  pctx.fillStyle='#ffc069';pctx.fillRect(x(0)-2,y(1),4,190-y(1));pctx.fillText('direct',x(0)-14,14);
-  p.peaks.forEach(pk=>{pctx.strokeStyle=p.confidence==='confident'?'#39ff88':'#ff7b72';
+  pctx.fillStyle=C.direct;pctx.fillRect(x(0)-2,y(1),4,190-y(1));pctx.fillText('direct',x(0)-14,14);
+  p.peaks.forEach(pk=>{pctx.strokeStyle=p.confidence==='confident'?'#eafff2':'#ffc069';
     pctx.beginPath();pctx.moveTo(x(pk.distanceM),y(pk.magnitude));pctx.lineTo(x(pk.distanceM),190);pctx.stroke();
     pctx.fillStyle=pctx.strokeStyle;pctx.fillText(pk.distanceM.toFixed(2)+' m',x(pk.distanceM)-16,y(pk.magnitude)-6);});
   waterfallRows.push(p);drawWaterfall();}
@@ -552,7 +541,7 @@ function drawSpectrogram(seg,sr,directLag,echoM,tag,tempC=20){
   const nb=Math.floor(maxHz/sg.binHz);let mx=1e-12;for(const f of sg.frames)for(let i=0;i<nb;i++)mx=Math.max(mx,f[i]);
   const fw=(W-L)/sg.frames.length,bh=(H-B)/nb,ftx=fi=>L+fi*fw+(FS/2/HOP)*fw-fw/2;
   sg.frames.forEach((f,fi)=>{for(let i=0;i<nb;i++){const db=20*Math.log10(f[i]/mx+1e-9),v=Math.max(0,1+db/45);if(v<0.05)continue;
-    sctx.fillStyle=`rgba(127,233,255,${(v*v).toFixed(3)})`;sctx.fillRect(ftx(fi),H-B-(i+0.5)*bh,fw+0.6,bh+0.6);}});
+    sctx.fillStyle=`rgba(57,255,136,${(v*v).toFixed(3)})`;sctx.fillRect(ftx(fi),H-B-(i+0.5)*bh,fw+0.6,bh+0.6);}});
   const tx=t=>L+(t*sr/HOP)*fw, fy=hz=>H-B-hz/sg.binHz*bh, dOff=(directLag-t0)/sr;
   sctx.fillStyle='#5e8a73';sctx.font='11px '+MONO;
   for(const hz of [4000,8000,12000])sctx.fillText((hz/1000)+'k',4,fy(hz)+4);
@@ -562,7 +551,7 @@ function drawSpectrogram(seg,sr,directLag,echoM,tag,tempC=20){
     sctx.fillStyle=col;sctx.fillText(text,tx(dOff+delay+0.05)+4,fy(10000)+4);};
   if(seg.__coded){$('specLabel').textContent='— '+tag+' (coded waveform: no sweep lines)';return;}
   line(0,C.direct,'direct');
-  if(echoM!=null){const tau=2*echoM/speedOfSound(tempC);line(tau,C.ok,`echo ${echoM.toFixed(2)} m (+${(tau*1000).toFixed(1)} ms)`);}
+  if(echoM!=null){const tau=2*echoM/speedOfSound(tempC);line(tau,C.text,`echo ${echoM.toFixed(2)} m (+${(tau*1000).toFixed(1)} ms)`);}
   $('specLabel').textContent='— '+tag;}
 
 // ---------------- moving-target graph ----------------
@@ -570,14 +559,14 @@ const tcv=$('track'),tctx=tcv.getContext('2d');hidpi(tcv,tctx,720,150);
 const KT={trk:createTracker(),gest:createGestureClassifier(),hist:[],lastGesture:null};
 function resetKT(){KT.trk=createTracker();KT.gest=createGestureClassifier();KT.hist=[];KT.lastGesture=null;}
 function ktStep(t,dets){const st=KT.trk.step(t,dets);const g=KT.gest(t,st);if(g.gesture)KT.lastGesture={t,g:g.gesture};KT.hist.push({t,...st,gstatus:g.status});if(KT.hist.length>400)KT.hist.shift();return st;}
-function drawTrack(){hudTrack(KT.hist.at(-1));const W=720,H=150,L=36,maxM=5;tctx.clearRect(0,0,W,H);const s=S.track,h=KT.hist;
+function drawTrack(){const W=720,H=150,L=36,maxM=5;tctx.clearRect(0,0,W,H);const s=S.track,h=KT.hist;
   const tEnd=Math.max(s.length?s[s.length-1].t:0,h.length?h[h.length-1].t:0),span=S.trackSource==='sim'?Math.max(2,tEnd):8,t0=tEnd-span;
   const x=t=>L+(t-t0)/span*(W-L-10),y=d=>H-18-Math.min(maxM,Math.max(0,d))/maxM*(H-30);
   tctx.strokeStyle=C.line;tctx.fillStyle=C.dim;tctx.font='11px '+MONO;
   for(let d=0;d<=maxM;d++){tctx.beginPath();tctx.moveTo(L,y(d));tctx.lineTo(W,y(d));tctx.stroke();tctx.fillText(d+' m',4,y(d)+4);}
   tctx.fillText(`last ${span.toFixed(0)} s`,W-60,H-4);
-  const col=S.trackSource==='live'?C.ok:C.sim, vis=h.filter(p=>p.t>=t0&&p.range!=null);
-  if(vis.length){tctx.fillStyle=S.trackSource==='live'?'rgba(57,255,136,.18)':'rgba(185,163,255,.2)';tctx.beginPath();
+  const col=C.ok, vis=h.filter(p=>p.t>=t0&&p.range!=null);
+  if(vis.length){tctx.fillStyle='rgba(57,255,136,.16)';tctx.beginPath();
     vis.forEach((p,i)=>{const X=x(p.t),Y=y(p.range+2*p.sigmaRange);i?tctx.lineTo(X,Y):tctx.moveTo(X,Y);});
     [...vis].reverse().forEach(p=>tctx.lineTo(x(p.t),y(p.range-2*p.sigmaRange)));tctx.closePath();tctx.fill();
     tctx.strokeStyle=col;tctx.lineWidth=2;tctx.beginPath();let pen=false;
@@ -618,7 +607,7 @@ function drawBat(now){const W=bcv.width,H=bcv.height,u=W/innerWidth;bctx.fillSty
   const t=(now-S.bat.emitAt)/1000/SLOWMO, st=batVisionState(t,S.bat.walls,{tempC:+$('temp').value});
   if(S.bat.emitAt!==BAT.emitKey){BAT.emitKey=S.bat.emitAt;BAT.seen=new Set();}
   // chirp ripple at the phone (first 600 ms real time after each emit)
-  const ripT=(now-S.bat.emitAt)/1000;if(S.bat.emitAt&&ripT<0.6&&!RM.matches)for(let k=0;k<3;k++){const rr=(ripT*90-k*14)*u;if(rr>0){bctx.strokeStyle=`rgba(255,192,105,${(0.7*(1-ripT/0.6)).toFixed(2)})`;bctx.lineWidth=1.5*u;bctx.beginPath();bctx.arc(ox,oy,rr,0,2*Math.PI);bctx.stroke();}}
+  const ripT=(now-S.bat.emitAt)/1000;if(S.bat.emitAt&&ripT<0.6&&!RM.matches)for(let k=0;k<3;k++){const rr=(ripT*90-k*14)*u;if(rr>0){bctx.strokeStyle=`rgba(127,233,255,${(0.7*(1-ripT/0.6)).toFixed(2)})`;bctx.lineWidth=1.5*u;bctx.beginPath();bctx.arc(ox,oy,rr,0,2*Math.PI);bctx.stroke();}}
   // true-scale wavefront (c = 343 m/s, slowed ×SLOWMO)
   if(S.bat.emitAt&&st.radiusM<maxM*1.2){const a=Math.max(0,.9-st.radiusM/maxM*.7);bctx.strokeStyle=`rgba(${G},${a.toFixed(2)})`;bctx.lineWidth=2.5*u;bctx.shadowColor=`rgba(${G},1)`;bctx.shadowBlur=12*u;bctx.beginPath();bctx.arc(ox,oy,st.radiusM*sc,0,2*Math.PI);bctx.stroke();bctx.shadowBlur=0;}
   st.walls.forEach((w,i)=>{const r=w.distanceM*sc,since=t-w.hitSec;
@@ -641,7 +630,7 @@ function drawBat(now){const W=bcv.width,H=bcv.height,u=W/innerWidth;bctx.fillSty
     if(w.phase==='heard'){bctx.font=`600 ${20*u}px ${MONO}`;bctx.fillStyle=`rgb(${G})`;bctx.fillText(w.distanceM.toFixed(2)+' m',x,y);
     bctx.font=`${11*u}px ${MONO}`;bctx.fillStyle='rgba(234,255,242,.85)';bctx.fillText(`C${i+1} · RR ${rr} · Q ${HUD.lastQ!=null&&S.bat.source==='live'?HUD.lastQ.toFixed(0)+' dB':'—'}`,x,y+15*u);}
     if(locked){const k=easeExpo(Math.min(1,(now-BAT.lockT)/400)),s=(34-14*k)*u,cy=oy-r,ab=RM.matches?0:Math.max(0,1-(now-BAT.lockT)/350)*4*u;
-      for(const [col,dx] of ab?[['rgba(255,123,114,.85)',-ab],['rgba(127,233,255,.85)',ab],[`rgb(${G})`,0]]:[[`rgb(${G})`,0]]){bctx.strokeStyle=col;bctx.lineWidth=2*u;
+      for(const [col,dx] of [[`rgb(${G})`,0]]){bctx.strokeStyle=col;bctx.lineWidth=2*u;
         for(const [sx,sy] of [[-1,-1],[1,-1],[1,1],[-1,1]]){bctx.beginPath();bctx.moveTo(ox+dx+sx*s,cy+sy*s-sy*8*u);bctx.lineTo(ox+dx+sx*s,cy+sy*s);bctx.lineTo(ox+dx+sx*s-sx*8*u,cy+sy*s);bctx.stroke();}}
       // detail card
       const cw=Math.min(W-24*u,320*u),ch=112*u,cx=12*u,cyy=H-ch-70*u;bctx.fillStyle='rgba(3,10,6,.9)';bctx.fillRect(cx,cyy,cw,ch);bctx.strokeStyle=`rgba(${G},.7)`;bctx.lineWidth=1*u;bctx.strokeRect(cx,cyy,cw,ch);
@@ -653,7 +642,7 @@ function drawBat(now){const W=bcv.width,H=bcv.height,u=W/innerWidth;bctx.fillSty
       bctx.strokeStyle='rgba(234,255,242,.95)';bctx.lineWidth=4*u;bctx.shadowColor='rgba(57,255,136,1)';bctx.shadowBlur=14*u;bctx.beginPath();bctx.moveTo(ox+Math.sin(a)*r0,oy-Math.cos(a)*r0);bctx.lineTo(ex,ey);bctx.stroke();
       bctx.beginPath();bctx.moveTo(ex,ey);bctx.lineTo(ex-Math.sin(a-0.4)*18*u,ey+Math.cos(a-0.4)*18*u);bctx.moveTo(ex,ey);bctx.lineTo(ex-Math.sin(a+0.4)*18*u,ey+Math.cos(a+0.4)*18*u);bctx.stroke();bctx.shadowBlur=0;
       bctx.font=`700 ${22*u}px ${MONO}`;bctx.fillStyle='#eafff2';bctx.textAlign='center';bctx.fillText(`OPENING ${v.opening.open?'>':''}${v.opening.rangeM.toFixed(1)} m`,Math.max(110*u,Math.min(W-110*u,ex)),Math.max(90*u,ey-14*u));bctx.textAlign='left';}
-    const aw=headingDelta(hd,v.wall.headingDeg)*Math.PI/180,rw=v.wall.rangeM*sc;bctx.font=`700 ${16*u}px ${MONO}`;bctx.fillStyle=C.direct;bctx.textAlign='center';
+    const aw=headingDelta(hd,v.wall.headingDeg)*Math.PI/180,rw=v.wall.rangeM*sc;bctx.font=`700 ${16*u}px ${MONO}`;bctx.fillStyle=C.text;bctx.textAlign='center';
     bctx.fillText(`WALL ${v.wall.rangeM.toFixed(1)} m`,Math.max(80*u,Math.min(W-80*u,ox+Math.sin(aw)*rw)),oy-Math.cos(aw)*rw+(Math.cos(aw)>0?-10:24)*u);bctx.textAlign='left';}
   // phone
   bctx.fillStyle=C.direct;bctx.fillRect(ox-7*u,oy-13*u,14*u,26*u);bctx.fillStyle='#000';bctx.fillRect(ox-4*u,oy-9*u,8*u,15*u);
@@ -675,7 +664,7 @@ $('batClose').onclick=()=>{S.bat.open=false;$('bat').style.display='none';clearT
 
 // ---------------- render loop ----------------
 function frame(now){
-  if(now-(HUD.railT||0)>250){HUD.railT=now;if(S.void)updateVoid();$('railHdg').textContent=S.heading!=null?String(Math.round(((S.heading%360)+360)%360)).padStart(3,'0')+'°':'---°';if(HUD.sr)$('railSr').textContent=(HUD.sr/1000).toFixed(1)+' kHz';}
+  if(now-(HUD.railT||0)>250){HUD.railT=now;if(S.void)updateVoid();$('railHdg').textContent=S.heading!=null?String(Math.round(((S.heading%360)+360)%360)).padStart(3,'0')+'°':'---°';}
   trackArrivals(now);
   if(S.view==='3d'){if(!ptrs.size&&Math.abs(FX.vyaw)>1e-4){S.cam.yaw+=FX.vyaw;FX.vyaw*=0.92;}
     else if(!RM.matches&&now-S.lastInteract>2500)S.cam.yaw+=0.0025;}
@@ -759,7 +748,7 @@ function drawCfar(res,label){hudCfar(res);const W=720,H=200,L=40,B=20,maxM=6,dbM
   for(const db of [0,-20,-40,-60,-80])fctx.fillText(db+' dB',2,y(db)+4);
   const line=(key,col,dash)=>{fctx.strokeStyle=col;fctx.setLineDash(dash||[]);fctx.lineWidth=1.6;fctx.beginPath();let pen=false;
     for(const v of res.view){const val=v[key];if(val==null){pen=false;continue;}pen?fctx.lineTo(x(v.distanceM),y(val)):fctx.moveTo(x(v.distanceM),y(val));pen=true;}fctx.stroke();fctx.setLineDash([]);fctx.lineWidth=1;};
-  line('powerDb',C.accent);line('thresholdDb',C.direct,[5,4]);
+  line('powerDb','rgba(234,255,242,.7)');line('thresholdDb',C.unc,[5,4]);
   for(const d of res.detections){fctx.strokeStyle=fctx.fillStyle=C.ok;fctx.beginPath();fctx.moveTo(x(d.distanceM),y(d.relDb));fctx.lineTo(x(d.distanceM),H-B);fctx.stroke();
     fctx.fillText(`${d.distanceM.toFixed(2)} m · Q ${d.qualityDb.toFixed(0)} dB`,x(d.distanceM)+3,Math.max(22,y(d.relDb)-4));}
   $('cfarLabel').textContent=`— ${label} · ${res.detections.length} detection${res.detections.length===1?'':'s'}`;}
@@ -768,7 +757,7 @@ function classify(seg,ref,sr,temp,directLag,d){if(!matModel||d==null||$('wave').
   try{return classifyMaterial(materialFeatures(seg,ref,{sampleRate:sr,tempC:temp,directLag,echoDistanceM:d}),matModel);}catch{return null;}}
 const REC={on:false,frames:[]};
 $('labRecord').onclick=()=>{REC.on=!REC.on;if(REC.on)REC.frames=[];$('labRecord').textContent=REC.on?`Stop recording (${REC.frames.length})`:`Record live frames (${REC.frames.length} saved)`;
-  $('labOut').textContent=REC.on?'Recording LIVE CFAR frames from the live sweep… start Live sweep if it is not running.':`Recorded ${REC.frames.length} LIVE frames. Export sequence saves them; Replay reruns them as RECORDED.`;};
+  $('labOut').textContent=REC.on?'Recording LIVE CFAR frames from the live sweep… tap Find the void if it is not running.':`Recorded ${REC.frames.length} LIVE frames. Export sequence saves them; Replay reruns them as RECORDED.`;};
 const lab=initLab({$,getLiveRecording:()=>!REC.on&&REC.frames.length?REC:null});
 for(const [k,v] of Object.entries(SCENARIOS)){const o=document.createElement('option');o.value=k;o.textContent=v.label;$('labScenario').appendChild(o);}
 // micro-motion + SLAM live state
@@ -786,7 +775,7 @@ function micHelp(err){const n=err&&err.name,ua=navigator.userAgent,inApp=/FBAN|F
   if(n==='NotReadableError'||n==='AbortError')return 'The mic is busy (another app, a call, or screen recording with mic). Close it and try again.';
   return 'Mic could not start: '+((err&&err.message)||err)+'.';}
 function liveFail(err){const b=$('big'),h=document.querySelector('.hero');b.classList.remove('idle','unc');b.classList.add('fail');h.classList.remove('unc');h.classList.add('fail');
-  b.textContent='NO MIC';$('bigLbl').textContent='LIVE FAILED · microphone not available';$('bigSub').textContent=micHelp(err)+' (Synthetic still works without the mic.)';
+  b.textContent='NO MIC';$('bigLbl').textContent='LIVE FAILED · microphone not available';$('bigSub').textContent=micHelp(err)+' (Try synthetic room works without the mic.)';
   setMode('idle');scrollTo({top:0,behavior:'smooth'});}
 function liveStarting(){const b=$('big');b.classList.remove('fail','idle');document.querySelector('.hero').classList.remove('fail');$('bigLbl').textContent='STARTING · allow microphone (and motion) when asked';$('bigSub').textContent='Requesting microphone… volume up, silent mode off, face a flat wall 1–2 m away.';}
 async function startLive({tx=true,mode='sweep'}={}){
@@ -839,9 +828,9 @@ function onLiveRead(r,seg,sr,t,temp,ref){
   setBig(r.distanceM,`LIVE · ${r.profile.confidence}${r.distanceM==null?' (not claiming a distance)':''}${S.heading!=null?` · heading ${S.heading.toFixed(0)}°`:''}`);
   if(clip.clipped&&Live.txGain&&Live.txGain.gain.value>0.3){Live.txGain.gain.value=Math.max(0.3,Live.txGain.gain.value*0.7);}
   Live.reads.push(r.distanceM);if(Live.reads.length>20)Live.reads.shift();const stb=stability(Live.reads);setStab(stb);
-  if(r.distanceM!=null&&!clip.clipped){if(stb.state==='LOCKED'){HUD.decodeT++;$('big').textContent=stb.medianM.toFixed(2)+' m';}else $('big').classList.add('unc');}
+  if(r.distanceM!=null&&!clip.clipped){if(stb.state==='LOCKED'){$('big').textContent=stb.medianM.toFixed(2)+' m';}else $('big').classList.add('unc');}
   if(clip.clipped&&r.distanceM!=null){$('bigLbl').textContent=`DEGRADED · mic clipped — chirp volume auto-lowered to ${Math.round((Live.txGain?Live.txGain.gain.value:1)*100)}%; lower phone volume if it persists`;$('big').classList.add('unc');}
-  if(r.distanceM==null&&r.tooClose){HUD.decodeT++;$('big').textContent='< 0.3 m';$('bigLbl').textContent='TOO CLOSE · blind zone under 0.3 m — step back';$('bigSub').textContent='LIVE · the echo is merging with the speaker→mic sound. Back off to 0.5 m or more for a reading.';}
+  if(r.distanceM==null&&r.tooClose){$('big').textContent='< 0.3 m';$('bigLbl').textContent='TOO CLOSE · blind zone under 0.3 m — step back';$('bigSub').textContent='LIVE · the echo is merging with the speaker→mic sound. Back off to 0.5 m or more for a reading.';}
   speak(r.distanceM);
   if(r.distanceM!=null){
     if(S.heading!=null){S.sweep.push({headingDeg:S.heading,distanceM:r.distanceM});if(S.sweep.length>720)S.sweep.shift();
@@ -853,7 +842,7 @@ function onLiveRead(r,seg,sr,t,temp,ref){
 function stopLive(){if(!Live.running)return;clearInterval(Live.timer);try{Live.player.stop();}catch{}
   Live.proc.disconnect();Live.src.disconnect();Live.stream.getTracks().forEach(t=>t.stop());Live.ac.close();
   removeEventListener('deviceorientationabsolute',onOrient);removeEventListener('deviceorientation',onOrient);
-  Live.running=false;S.heading=null;S.dirty=true;$('liveSweep').textContent='Live sweep (rotate slowly)';$('bisRx').textContent='Bistatic receive (phone B)';
+  Live.running=false;S.heading=null;S.dirty=true;$('liveSweep').textContent='Find the void';$('bisRx').textContent='Bistatic receive (phone B)';
   const n=S.sweep.length;out.textContent=`Live sweep stopped: ${n} confident wall points${S.plan?`, floor plan ${S.plan.widthM.toFixed(2)} × ${S.plan.depthM.toFixed(2)} m (live, experimental, not tape-verified)`:''}.`;
   if(S.bat.open&&!simReplay)startSimReplay();}
 let bisTx=null;
@@ -876,7 +865,7 @@ function showSec(name,push){const secs=[...document.querySelectorAll('main.sec')
   secs.forEach(m=>m.classList.toggle('show',m.dataset.sec===name));document.querySelectorAll('.secnav button').forEach(b=>b.classList.toggle('on',b.dataset.sec===name));
   if(push)history.replaceState(null,'',name==='sonar'?location.pathname:'#'+name);scrollTo(0,0);S.dirty=true;
   if(name==='lab'&&!S.labShown){S.labShown=true;setTimeout(()=>$('labTable').click(),50);}}
-document.querySelectorAll('.secnav button').forEach(b=>b.onclick=()=>{showSec(b.dataset.sec,true);fxModeSweep();});
+document.querySelectorAll('.secnav button').forEach(b=>b.onclick=()=>showSec(b.dataset.sec,true));
 {const h=location.hash.slice(1);if(h==='bistatic'){showSec('lab');setTimeout(()=>$('bistatic').scrollIntoView(),300);}else if(h)showSec(h);}
 $('ar').addEventListener('click',e=>{if(e.target.id==='arClose'||!arStream)return;const d=$('arDist').textContent,pin=document.createElement('div');
   pin.textContent='📍 '+d;pin.style.cssText=`position:absolute;left:${e.clientX}px;top:${e.clientY}px;transform:translate(-50%,-100%);color:#fff;font:700 1.1rem ui-monospace,Menlo,monospace;text-shadow:0 0 8px #39ff88;pointer-events:none`;$('ar').appendChild(pin);});
@@ -950,5 +939,5 @@ $('live').onclick=async()=>{
   }catch(err){out.textContent='Mic unavailable: '+err.message+'. The synthetic sweep still runs the full detector.';liveFail(err);}
 };
 drawTrack();
-window.__emReady=true;
+window.__emReady=true;window.__emDebug={S,refit};
 </script></body></html>

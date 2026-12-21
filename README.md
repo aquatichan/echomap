@@ -120,6 +120,13 @@ from the gyro and each map point is smeared across a wide angle. Gyro heading dr
 sweep (SLAM-lite corrects some of this in synthetic tests only). If the browser keeps AGC on,
 reads may pump; use the 5-chirp preflight median. A structured interferer can pass the gate.
 
+## Signals panels: the detail behind the one-line notes
+
+- **Movement:** dots are raw CFAR ranges; the line is the Kalman-filtered range with a ±2σ band. "Range rate" is the change in range per second across successive chirps, not an acoustic Doppler shift. Approach and retreat gestures fire once per motion.
+- **Echo strength:** cell-averaging CFAR. The amber threshold follows the local noise floor (guard 10 + 48 training cells, nominal Pfa 1e-6; measured ≈0.1 false alarms per frame on seeded noise, because matched-filter cells are correlated). Green marks detections, labeled with signal quality Q (peak / local background).
+- **Sound picture:** spectrogram from 0 to 12 kHz against time after the direct arrival. The chirp sweeps 4→10 kHz in 50 ms; its echo is the same sweep shifted right by τ = 2d/c. The cyan line is the direct path.
+- **Echo vs distance:** matched-filter correlation magnitude against distance. The cyan bar at 0 m is the direct speaker→mic path, used as the latency reference. If no peak stands above the noise floor, EchoMap says *uncertain* instead of inventing a number. Below it is a range waterfall, one row per chirp.
+
 ## Honesty
 - **Synthetic numbers** come from simulated echoes with known ground truth. They show the
   algorithms are correct, not how well a given phone performs.
