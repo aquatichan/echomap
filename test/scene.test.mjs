@@ -160,3 +160,27 @@ test('liveRead: phone touching the wall -> tooClose, no fake reading at the 0.30
   const ok = liveRead(make([[0.34, 0.4]], 5), ref, { sampleRate: sr });
   assert.ok(ok.distanceM != null && Math.abs(ok.distanceM - 0.34) <= 0.03 && !ok.tooClose, JSON.stringify({ d: ok.distanceM, tc: ok.tooClose }));
 });
+
+test('liveRead: prevents "always TOO CLOSE" on a ringing phone: wall past louder near-field ringing is still found', () => {
+  // Real phones ring after the direct path: a loud, randomly-phased decaying
+  // tail through the first ~0.5-1 m. The old blind-zone rule saw its bump at
+  // the 0.30 m edge and nulled every read (TOO CLOSE at any distance).
+  const sr = 48000, ref = chirp({ sampleRate: sr }), lag = 480, n = Math.round(0.3 * sr);
+  const at = d => lag + Math.round(2 * d / speedOfSound(20) * sr);
+  const mk = (amp, tau, step, seed) => {
+    const rec = new Float64Array(n);
+    for (let i = 0; i < ref.length; i++) rec[lag + i] += ref[i];
+    let s = seed; const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648 - 0.5;
+    for (let d = 0.02; d <= 1.2; d += step) { const g = amp * step / 0.012 * Math.exp(-d / tau) * rnd() * 2; for (let i = 0; i < ref.length; i++) rec[at(d) + i] += g * ref[i]; }
+    for (let i = 0; i < ref.length; i++) rec[at(1.5) + i] += 0.12 * ref[i];
+    for (let i = 0; i < n; i++) rec[i] += rnd() * 0.004;
+    return liveRead(rec, ref, { sampleRate: sr });
+  };
+  for (const seed of [3, 7, 11]) {
+    const r = mk(0.7, 0.18, 0.012, seed);
+    assert.ok(r.distanceM != null && Math.abs(r.distanceM - 1.5) <= 0.05 && !r.tooClose, JSON.stringify({ seed, d: r.distanceM, tc: r.tooClose }));
+    // heavy ringing: never a fake near-field reading
+    const h = mk(2, 0.4, 0.003, seed);
+    assert.ok(h.distanceM == null || h.distanceM > 1.0, JSON.stringify({ seed, heavy: h.distanceM }));
+  }
+});

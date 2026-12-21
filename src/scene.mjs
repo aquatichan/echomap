@@ -178,25 +178,27 @@ export function liveRead(seg, ref, { sampleRate = 48000, tempC = 20, cal = 0 } =
     { sampleRate, tempC, extraOffsetSamples: cal, thresholdRatio: 0.12, minDistanceM: 0.5 });
   const profile = echoProfile(seg, ref, { sampleRate, tempC, directLag });
   const raw = estimates.length ? estimates[0].distanceM : null;
+  // Near-field ringing: on a real phone the speaker/body keeps ringing after
+  // the direct path, so the profile has a loud decaying tail through the first
+  // ~0.3-0.9 m whose bumps are not walls. A peak counts only if it is
+  // PROMINENT: 1.5x louder than everything 6-25 cm in front of it. Ringing bumps
+  // sit on the falling slope of louder ringing and fail; a wall echo past the
+  // ringing passes. (A peak at the 0.30 m window edge with a louder blind zone
+  // in front of it is the same skirt -- the phone touching a wall.)
+  const MIN = 0.3, LEAD0 = 0.06, LEAD1 = 0.25, PROM = 1.5;
+  const pts = profile.points;
+  const ahead = d => Math.max(0, ...pts.filter(p => p.distanceM >= Math.max(0.08, d - LEAD1) && p.distanceM <= d - LEAD0).map(p => p.magnitude));
+  const cands = profile.peaks.filter(p => p.distanceM >= MIN && p.snr >= 10 && p.magnitude >= 0.03 && p.magnitude >= PROM * ahead(p.distanceM));
   let distanceM = null;
-  if (profile.confidence === 'confident') {
-    // Nearest peak only if it is itself confident and comparable to the
-    // strongest echo; otherwise a diffuse reverb/clutter bump would be reported
-    // under the strongest peak's confidence. Fall back to the strongest echo.
-    const top = Math.max(...profile.peaks.map(p => p.magnitude));
-    const strong = profile.peaks.filter(p => p.snr >= 10 && p.magnitude >= 0.5 * top).sort((p, q) => p.distanceM - q.distanceM);
-    distanceM = strong.length ? strong[0].distanceM : profile.confidentDistanceM;
+  if (profile.confidence === 'confident' && cands.length) {
+    // Nearest prominent peak comparable to the strongest prominent one, so a
+    // weak clutter bump is not reported under the wall's confidence.
+    const top = Math.max(...cands.map(p => p.magnitude));
+    distanceM = cands.filter(p => p.magnitude >= 0.5 * top).sort((p, q) => p.distanceM - q.distanceM)[0].distanceM;
   }
-  // Blind zone: echoes nearer than the 0.30 m search start merge with the
-  // direct speaker->mic path and the phone's own ringing. When the phone is
-  // (nearly) touching a wall, that energy spills past 0.30 m and the first
-  // "peak" sits right at the window edge. A peak within EDGE of the window
-  // start that is weaker than what lies in the blind zone in front of it is
-  // that skirt, not a wall: refuse it and flag tooClose instead.
-  const MIN = 0.3, EDGE = 0.08;
-  const blind = Math.max(0, ...profile.points.filter(p => p.distanceM >= 0.08 && p.distanceM < MIN).map(p => p.magnitude));
-  const nearPeak = profile.peaks.filter(p => p.distanceM < MIN + EDGE).sort((a, b) => a.distanceM - b.distanceM)[0];
-  const tooClose = !!nearPeak && blind >= nearPeak.magnitude;
-  if (tooClose && distanceM != null && distanceM < MIN + EDGE) distanceM = null;
+  // tooClose: nothing prominent and the blind zone / near-field dominates.
+  const blind = Math.max(0, ...pts.filter(p => p.distanceM >= 0.08 && p.distanceM < MIN).map(p => p.magnitude));
+  const topAll = Math.max(0, ...profile.peaks.map(p => p.magnitude));
+  const tooClose = distanceM == null && profile.peaks.length > 0 && blind >= topAll;
   return { directLag, profile, rawDistanceM: raw, distanceM, tooClose };
 }
