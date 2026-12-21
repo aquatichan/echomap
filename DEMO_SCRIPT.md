@@ -20,7 +20,7 @@
 1:20 **Floor plan.** Plan tab: Wall A–D, width × depth from the sweep.
 1:35 **Proof.** Lab tab: "Blank room maps nothing. Here's the table." No-target scenario: 0 confirmed
      tracks, maps a room: no. Then Stack 16 chirps (+12 dB) and Two close walls (super-res).
-     Terminal: `node --test`, 81/81.
+     Terminal: `node --test`, 82/82.
 2:00 **Story + limits.** "HOUND-class systems bring hardware to the rubble. EchoMap is survivor-side:
      the phone you already have. Audible chirp, meters not tens of meters, a prototype, not a safety device."
 2:20 **Close on bat-vision.** "Your phone is a bat."

@@ -50,3 +50,15 @@ test('in-band "music" tones: chirp and coded ranging both still lock on the 2.0 
     assert.ok(near(r.detections, 2.0, 0.03), JSON.stringify(r.detections));
   }
 });
+
+import { distressPing } from '../src/codes.mjs';
+import { matchedFilter } from '../src/dsp.mjs';
+test('E12 distress ping: low duty cycle (<1%) and a ping buried in noise is still found at the right time', () => {
+  const sr = 48000, d = distressPing({ sampleRate: sr });
+  assert.ok(d.dutyPct < 1 && d.dutyPct > 0, String(d.dutyPct));
+  let s = 9; const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648 - 0.5;
+  const rec = new Float64Array(sr), at = 20000; for (let i = 0; i < rec.length; i++) rec[i] = rnd() * 0.5;
+  for (let i = 0; i < d.ping.length; i++) rec[at + i] += 0.05 * d.ping[i];   // ping ~ -20 dB below the noise
+  const c = matchedFilter(rec, d.ping); let best = 0; for (let i = 0; i < c.length; i++) if (Math.abs(c[i]) > Math.abs(c[best])) best = i;
+  assert.ok(Math.abs(best - at) <= 2, `found at ${best}, truth ${at}`);
+});

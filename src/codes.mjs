@@ -42,3 +42,12 @@ export function peakSidelobeDb(w) {
   for (let j = 0; j < p.length; j++) if (Math.abs(j - k0) > nullW) side = Math.max(side, p[j]);
   return { pslDb: Math.round(10 * Math.log10(side / p[k0]) * 10) / 10, mainlobeSamples: nullW };
 }
+
+// Distress ping ("signal responders", EXPERIMENTAL): one Zadoff-Chu coded ping
+// every periodSec. Low duty cycle for battery; same code as two-phone mode so a
+// receiving phone's matched filter can pick it out of noise.
+export function distressPing({ sampleRate = 48000, periodSec = 5 } = {}) {
+  const ping = codedWaveform({ type: 'zc', sampleRate });
+  const pingSec = ping.length / sampleRate;
+  return { ping, periodSec, pingSec, dutyPct: Math.round(pingSec / periodSec * 10000) / 100 };
+}

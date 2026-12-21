@@ -35,7 +35,7 @@ auto-calibrating on the direct speaker→mic path.
   flagged; the speed of sound is temperature-corrected.
 
 ## How we built it
-Zero-dependency vanilla JS and canvas, no build step, 16 small modules, **81 seeded deterministic tests**
+Zero-dependency vanilla JS and canvas, no build step, 16 small modules, **82 seeded deterministic tests**
 (`node --test`). Every DSP, geometry and estimation function has a synthetic ground-truth test,
 including failure cases: phase drift kills coherent gain, a forced wrong model order biases
 super-resolution, the blank scenario must not map a room, and an empty scene must not trigger micro-motion.

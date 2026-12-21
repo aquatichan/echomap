@@ -15,7 +15,7 @@ The readout says **LOCKED** when it's steady. The void card points to the openin
 
 Honest scope: the chirp is **audible** (4–10 kHz). Range is meters, not tens of meters. It's a
 prototype, not rescue-validated, and not a safety device. Every number on screen is labelled
-**LIVE**, **RECORDED** or **SYNTHETIC**. **81 seeded tests**, and the blank-room scenario maps nothing.
+**LIVE**, **RECORDED** or **SYNTHETIC**. **82 seeded tests**, and the blank-room scenario maps nothing.
 
 ## Feature table
 | Feature | Status | Evidence |
@@ -140,7 +140,7 @@ reads may pump; use the 5-chirp preflight median. A structured interferer can pa
 
 ## Run it
 ```sh
-npm test       # 81/81
+npm test       # 82/82
 npm run demo   # http://localhost:8000. Synthetic modes and the Lab need no permissions.
 ```
 Live modes need HTTPS (GitHub Pages) or localhost, mic permission, and the volume up. On iOS the
