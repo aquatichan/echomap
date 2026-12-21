@@ -133,7 +133,7 @@ details summary::-webkit-details-marker{display:none}details summary::before{con
 .sec[data-sec=lab] .group button{min-height:40px;padding:0 var(--s2);font-size:13px}
 .sec[data-sec=lab] pre{margin-top:var(--s2);padding:var(--s2)}
 .grid2{display:block}
-@media (max-width:560px){.rail-data{gap:var(--s2) var(--s3)}}
+@media (max-width:560px){.rail-data{gap:var(--s2) var(--s3)}.secnav button{flex:1 1 auto;padding:0 6px;font-size:13px;white-space:nowrap}}@media (max-width:350px){.secnav button{padding:0 3px;font-size:12px}}
 @media (min-width:1040px){
   body{max-width:1200px}
   .sec[data-sec=sonar].show{display:grid;grid-template-columns:360px minmax(0,1fr);column-gap:var(--s4);align-items:start}
@@ -193,8 +193,8 @@ window.__emReady=false;setTimeout(function(){if(!window.__emReady)show('app scri
 <main class="sec show" data-sec="sonar">
   <section class="story">
     <h1>Your phone is a bat.</h1>
-    <p class="subtitle">Trapped in the dark with no signal? The phone in your pocket chirps, listens for the echo, and shows you the nearest wall and the way out.</p>
-    <p class="note">No extra hardware, no network, just sound and physics in a browser tab. <b>Prototype: works at a few meters. Not a safety device.</b></p>
+    <p class="subtitle">Survivor-side acoustic void mapping — HOUND finds you; EchoMap helps you not need finding.</p>
+    <p class="note">Trapped in the dark with no signal, the phone in your pocket chirps, listens for the echo, and shows you the nearest wall and the way out. <b>Prototype: works at a few meters. Not a safety device.</b></p>
   </section>
   <section class="hero">
     <div class="lblrow"><div class="lbl" id="bigLbl">Nearest wall</div><span id="stab" class="stab"></span></div>
