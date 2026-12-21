@@ -38,14 +38,18 @@ export function binSweep(samples, binDeg = 5) {
 }
 
 // ---------- floor plan ----------
+// Degrees of the circle covered by the sweep, counted in 10-degree bins.
+export function headingCoverageDeg(samples, binDeg = 10) { return binSweep(samples, binDeg).length * binDeg; }
 const quant = (arr, f) => arr[Math.min(arr.length - 1, Math.max(0, Math.floor(f * arr.length)))];
 // Fit a rectangle (any rotation) to sweep points: for each candidate rotation,
 // walls = near-extreme quantiles along the rotated axes; score = mean distance
 // of points to their nearest wall. Lowest score wins. Returns walls labeled A..D
 // nearest-first, corners, width x depth.
-export function fitFloorPlan(samples, { minPoints = 8 } = {}) {
-  const pts = samples.filter(s => Number.isFinite(s.distanceM) && Number.isFinite(s.headingDeg)).map(toXY);
+export function fitFloorPlan(samples, { minPoints = 8, minCoverageDeg = 270 } = {}) {
+  const valid = samples.filter(s => Number.isFinite(s.distanceM) && Number.isFinite(s.headingDeg)), pts = valid.map(toXY);
   if (pts.length < minPoints) return null;
+  // A rectangle fitted to a partial arc is invented: require the sweep to cover most of the circle.
+  if (headingCoverageDeg(valid) < minCoverageDeg) return null;
   let best = null;
   for (let deg = 0; deg < 90; deg += 1) {
     const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
@@ -174,6 +178,14 @@ export function liveRead(seg, ref, { sampleRate = 48000, tempC = 20, cal = 0 } =
     { sampleRate, tempC, extraOffsetSamples: cal, thresholdRatio: 0.12, minDistanceM: 0.5 });
   const profile = echoProfile(seg, ref, { sampleRate, tempC, directLag });
   const raw = estimates.length ? estimates[0].distanceM : null;
-  return { directLag, profile, rawDistanceM: raw,
-           distanceM: profile.confidence === 'confident' ? raw : null };
+  let distanceM = null;
+  if (profile.confidence === 'confident') {
+    // Nearest peak only if it is itself confident and comparable to the
+    // strongest echo; otherwise a diffuse reverb/clutter bump would be reported
+    // under the strongest peak's confidence. Fall back to the strongest echo.
+    const top = Math.max(...profile.peaks.map(p => p.magnitude));
+    const strong = profile.peaks.filter(p => p.snr >= 10 && p.magnitude >= 0.5 * top).sort((p, q) => p.distanceM - q.distanceM);
+    distanceM = strong.length ? strong[0].distanceM : profile.confidentDistanceM;
+  }
+  return { directLag, profile, rawDistanceM: raw, distanceM };
 }

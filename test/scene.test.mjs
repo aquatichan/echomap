@@ -3,7 +3,7 @@ import { chirp, speedOfSound, estimateDistances } from '../src/dsp.mjs';
 import { simulateRoom, roomRayDistance } from '../src/sim.mjs';
 import { headingFromOrientation, headingDelta, binSweep, toXY, fitFloorPlan, detectCorners,
   projectPoint, batVisionState, spectrogram, framePeaksHz, chirpTrackHz, contactEtaSec,
-  findChirpOnsets, liveRead } from '../src/scene.mjs';
+  findChirpOnsets, liveRead, headingCoverageDeg } from '../src/scene.mjs';
 import { trackMovingTarget } from '../src/track.mjs';
 
 // Synthetic sweep through the REAL detector: rectangular room w x h, phone at
@@ -121,4 +121,23 @@ test('continuous stream: onsets found under 150 ms latency, reads within 5 cm, n
   }
   const noise = new Float32Array(sr); for (let i = 0; i < sr; i++) noise[i] = rnd() * 0.05;
   assert.equal(findChirpOnsets(noise, ref, { sampleRate: sr }).length, 0);
+});
+
+test('liveRead ignores a weak early clutter bump and reports the strong wall', () => {
+  const sr = 48000, ref = chirp({ sampleRate: sr }), lag = 480, n = Math.round(0.3 * sr), rec = new Float64Array(n);
+  const at = d => lag + Math.round(2 * d / speedOfSound(20) * sr);
+  for (let i = 0; i < ref.length; i++) { rec[lag + i] += ref[i]; rec[at(0.6) + i] += 0.07 * ref[i]; rec[at(1.8) + i] += 0.3 * ref[i]; }
+  let s = 11; for (let i = 0; i < n; i++) rec[i] += ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648 - 0.5) * 0.004;
+  const r = liveRead(rec, ref, { sampleRate: sr });
+  assert.ok(Math.abs(r.rawDistanceM - 0.6) <= 0.05, 'raw first peak is the clutter: ' + r.rawDistanceM);
+  assert.ok(Math.abs(r.distanceM - 1.8) <= 0.05, JSON.stringify({ d: r.distanceM, peaks: r.profile.peaks }));
+});
+
+test('floor plan refuses a partial sweep (coverage gate)', () => {
+  const full = syntheticSweep();
+  assert.equal(headingCoverageDeg(full), 360);
+  const partial = full.filter(p => p.headingDeg < 120);
+  assert.ok(headingCoverageDeg(partial) < 270);
+  assert.equal(fitFloorPlan(partial), null);
+  assert.notEqual(fitFloorPlan(full), null);
 });
