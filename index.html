@@ -1,96 +1,215 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04070a">
 <title>EchoMap — your phone is a bat</title><link rel="icon" href="data:,">
 <style>
-:root{--bg:#0b1020;--panel:#111827;--line:#1e293b;--dim:#64748b;--text:#e8ecf8;--accent:#38bdf8;--ok:#4ade80;--warn:#f87171;--direct:#facc15}
-*{box-sizing:border-box}
-body{font-family:system-ui,-apple-system,sans-serif;max-width:780px;margin:0 auto;padding:1rem;line-height:1.45;background:var(--bg);color:var(--text)}
-h1{font-size:1.35rem;margin:.2rem 0}h2{font-size:1.05rem;margin:1.2rem 0 .4rem}h3{font-size:.95rem;margin:1rem 0 .3rem}
-p.lede{color:#cbd5e1;margin:.3rem 0 .8rem;font-size:.95rem}
-button{font:inherit;font-size:.95rem;padding:.55rem .9rem;margin:.25rem .3rem .25rem 0;border-radius:8px;border:0;background:#334155;color:#fff;cursor:pointer}
-button.primary{background:var(--accent);color:#04121f;font-weight:600}button.on{outline:2px solid var(--accent)}
-button:disabled{opacity:.5}
-pre{background:var(--panel);padding:.8rem;white-space:pre-wrap;border-radius:8px;font-size:.85rem}
-canvas{display:block;width:100%;height:auto;background:#0f172a;border-radius:12px;touch-action:none}
-label{display:block;margin:.4rem 0;font-size:.9rem}select,input{font:inherit;background:#0f172a;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:.2rem .4rem}
-.readout{display:flex;align-items:baseline;gap:.8rem;min-height:4.2rem;margin:.4rem 0}
-#big{white-space:nowrap;font-size:clamp(2.2rem,11vw,3rem);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-#bigSub{color:#94a3b8;font-size:.85rem;min-height:2.6em}.readout>div:last-child{flex:1;min-width:0}
-.badge{display:inline-block;font-size:.72rem;font-weight:700;padding:.1rem .45rem;border-radius:5px;background:#334155;vertical-align:middle}
-.badge.live{background:var(--ok);color:#052e16}.badge.sim{background:#a78bfa;color:#1e1035}
-.tabs button{padding:.35rem .7rem;font-size:.85rem}
-.note{color:#94a3b8;font-size:.82rem;margin:.3rem 0}
-section.proof{background:var(--panel);border-radius:12px;padding:1rem;margin:1rem 0}
-#bat{position:fixed;inset:0;z-index:10;background:#000;display:none}
-#bat canvas{width:100%;height:100%;border-radius:0;background:#000}
-#bat .bar{position:absolute;top:max(.6rem,env(safe-area-inset-top));left:.6rem;right:.6rem;display:flex;justify-content:space-between;align-items:center;color:#4ade80;font:600 .85rem ui-monospace,monospace}
-#bat button{background:#052e16;color:#4ade80;border:1px solid #166534}
-#ar{position:fixed;inset:0;z-index:11;background:#000;display:none}#ar video{width:100%;height:100%;object-fit:cover}
-#ar .cross{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border:2px solid rgba(255,255,255,.85);border-radius:50%}
-#ar .tag{position:absolute;left:50%;top:calc(50% + 44px);transform:translateX(-50%);text-align:center;color:#fff;text-shadow:0 1px 6px #000;font-variant-numeric:tabular-nums}
-#arDist{font-size:3.2rem;font-weight:700}#arSub{font-size:.9rem}
-#ar .bar{position:absolute;top:max(.6rem,env(safe-area-inset-top));left:.6rem;right:.6rem;display:flex;justify-content:space-between;align-items:center;color:#fff;font:600 .85rem system-ui;text-shadow:0 1px 4px #000}
+:root{--bg:#04070a;--panel:#0a1210;--grid:#12241c;--hud:#39ff88;--bright:#eafff2;--dim:#8fb8a2;--amber:#ffc069;--alert:#ff7b72;--cyan:#7fe9ff;--lav:#b9a3ff;
+  --line:rgba(57,255,136,.35);--glow:0 0 12px rgba(57,255,136,.35);--ease:cubic-bezier(.16,1,.3,1);
+  --s1:4px;--s2:8px;--s3:16px;--s4:24px;--s5:40px;--s6:64px;--cut:10px;
+  --display:"Bahnschrift","DIN Condensed","Arial Narrow","Roboto Condensed","Helvetica Neue",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --chamfer:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut))}
+*{box-sizing:border-box;border-radius:0}
+html{background:var(--bg);color-scheme:dark;scroll-padding:80px 0 130px}
+body{margin:0 auto;max-width:880px;padding:var(--s3) var(--s3) 140px;color:var(--bright);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.fx-grid,.fx-vignette,.fx-scan,#modeSweep{position:fixed;inset:0;pointer-events:none}
+.fx-grid{z-index:-2;background:
+  radial-gradient(ellipse at 50% 0%,rgba(57,255,136,.07),transparent 60%),
+  repeating-linear-gradient(0deg,rgba(57,255,136,.035) 0 1px,transparent 1px 32px),
+  repeating-linear-gradient(90deg,rgba(57,255,136,.035) 0 1px,transparent 1px 32px),var(--bg)}
+.fx-vignette{z-index:20;background:radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.6) 100%)}
+.fx-scan{z-index:21;background:repeating-linear-gradient(0deg,rgba(234,255,242,.045) 0 1px,transparent 1px 3px);opacity:1}
+#modeSweep{z-index:22;opacity:0;background:linear-gradient(180deg,transparent 0,rgba(57,255,136,.0) 40%,rgba(57,255,136,.22) 49%,rgba(234,255,242,.5) 50%,transparent 51%);transform:translateY(-100%)}
+#modeSweep.go{animation:modesweep .45s var(--ease)}
+@keyframes modesweep{0%{opacity:1;transform:translateY(-60%)}100%{opacity:0;transform:translateY(60%)}}
+/* type */
+h2,h3,.title{font-family:var(--display);text-transform:uppercase;letter-spacing:.12em;font-weight:600;color:var(--hud);text-shadow:var(--glow);margin:0 0 var(--s2)}
+h2{font-size:15px}h3{font-size:13px}
+.lbl,.note b.k{font:500 11px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.16em;color:var(--dim)}
+.note{color:var(--dim);font-size:13px;line-height:1.55;margin:var(--s2) 0 0}
+.note b{color:var(--bright);font-weight:600}
+code{font-family:var(--mono);font-size:.92em;color:var(--cyan)}
+a{color:var(--cyan)}
+/* chrome */
+.panel{position:relative;background:linear-gradient(180deg,rgba(10,18,16,.94),rgba(5,10,8,.94));border:1px solid var(--line);clip-path:var(--chamfer);padding:var(--s3);margin:var(--s4) 0}
+.brk::after{content:"";position:absolute;inset:5px;pointer-events:none;--c:var(--hud);--l:14px;
+  background:linear-gradient(var(--c),var(--c)) top left/var(--l) 1px no-repeat,linear-gradient(var(--c),var(--c)) top left/1px var(--l) no-repeat,
+  linear-gradient(var(--c),var(--c)) top right/var(--l) 1px no-repeat,linear-gradient(var(--c),var(--c)) top right/1px var(--l) no-repeat,
+  linear-gradient(var(--c),var(--c)) bottom left/var(--l) 1px no-repeat,linear-gradient(var(--c),var(--c)) bottom left/1px var(--l) no-repeat,
+  linear-gradient(var(--c),var(--c)) bottom right/var(--l) 1px no-repeat,linear-gradient(var(--c),var(--c)) bottom right/1px var(--l) no-repeat;opacity:.9}
+.ph{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s2);flex-wrap:wrap;margin-bottom:var(--s2)}
+.ph h3{margin:0}.ph .idx{font:500 11px var(--mono);color:var(--dim);letter-spacing:.16em;margin-right:var(--s2)}
+.ph .note,.ph span.note{margin:0;font:12px/1.4 var(--mono);color:var(--dim)}
+canvas{display:block;width:100%;height:auto;background:#030806;touch-action:none}
+/* buttons */
+button{font:600 12px/1 var(--display);text-transform:uppercase;letter-spacing:.12em;color:var(--bright);background:rgba(57,255,136,.06);
+  border:1px solid var(--line);clip-path:polygon(7px 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%,0 7px);
+  min-height:44px;padding:0 var(--s3);margin:0 var(--s2) var(--s2) 0;cursor:pointer;
+  transition:background .18s var(--ease),box-shadow .18s var(--ease),transform .18s var(--ease),color .18s var(--ease)}
+button:hover{background:rgba(57,255,136,.16);box-shadow:inset 0 0 0 1px var(--hud),inset 0 0 18px rgba(57,255,136,.25);text-shadow:var(--glow)}
+button:active{transform:scale(.98)}
+button:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--hud)}
+button.primary{background:var(--hud);color:#02110a;border-color:var(--hud)}
+button.primary:hover{background:#7dffb0;color:#02110a;text-shadow:none}
+button:disabled{opacity:.4;cursor:default}
+button.on{background:rgba(57,255,136,.18);box-shadow:inset 0 -2px 0 var(--hud);color:var(--hud)}
+.seg-ctl{display:inline-flex;gap:0}.seg-ctl button{margin:0;min-height:36px;padding:0 var(--s3);clip-path:none;border-right-width:0}.seg-ctl button:last-child{border-right-width:1px}
+select,input{font:14px var(--mono);background:#030806;color:var(--bright);border:1px solid var(--line);padding:6px 8px;min-height:36px}
+select:focus,input:focus{outline:none;border-color:var(--hud);box-shadow:var(--glow)}
+label{display:block;margin:var(--s2) 0;font-size:13px;color:var(--dim)}
+label.inline{display:inline-flex;align-items:center;gap:var(--s2);margin:0 var(--s3) var(--s2) 0}
+input[type=checkbox].switch{appearance:none;-webkit-appearance:none;width:42px;height:22px;min-height:0;padding:0;border:1px solid var(--line);background:#030806;position:relative;cursor:pointer;transition:border-color .18s var(--ease)}
+input[type=checkbox].switch::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;background:var(--dim);transition:transform .2s var(--ease),background .2s var(--ease)}
+input[type=checkbox].switch:checked{border-color:var(--hud)}input[type=checkbox].switch:checked::after{transform:translateX(20px);background:var(--hud);box-shadow:var(--glow)}
+pre{font:12.5px/1.55 var(--mono);color:var(--bright);background:#030806;border:1px solid var(--grid);padding:var(--s3);white-space:pre-wrap;margin:var(--s3) 0 0}
+/* badges */
+.badge{display:inline-flex;align-items:center;gap:6px;font:700 11px var(--mono);letter-spacing:.16em;padding:3px 8px;border:1px solid var(--dim);color:var(--dim)}
+.badge::before{content:"";width:6px;height:6px;background:currentColor}
+.badge.live{color:var(--hud);border-color:var(--hud)}.badge.live::before{animation:blink 1.1s steps(2,end) infinite;box-shadow:var(--glow)}
+.badge.sim{color:var(--lav);border-color:var(--lav)}.badge.exp{color:var(--amber);border-color:var(--amber)}
+@keyframes blink{50%{opacity:.15}}
+/* rail */
+.rail{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);flex-wrap:wrap;padding:var(--s2) var(--s3);border:1px solid var(--line);
+  background:rgba(4,7,10,.85);clip-path:var(--chamfer)}
+.brand{display:flex;align-items:baseline;gap:var(--s2)}
+.logo{font:700 18px var(--display);letter-spacing:.32em;color:var(--hud);text-shadow:var(--glow)}
+.brand .sub{font:500 10px var(--mono);letter-spacing:.18em;color:var(--dim)}
+.rail-data{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap}
+.kv{display:inline-flex;align-items:center;gap:6px;font:12px var(--mono)}.kv i{font-style:normal;color:var(--dim);letter-spacing:.16em;font-size:10px}.kv b{color:var(--bright);font-weight:600;min-width:4ch}
+.seg{display:inline-flex;gap:2px;vertical-align:middle}.seg span{width:6px;height:12px;background:var(--grid)}
+.seg span.ok{background:var(--hud);box-shadow:0 0 6px rgba(57,255,136,.5)}.seg span.unc{background:var(--amber)}.seg span.bad{background:var(--alert)}
+/* hero readout */
+.hero{padding:var(--s5) var(--s1) var(--s3)}
+#big{font:700 clamp(3rem,12vw,6rem)/1 var(--mono);letter-spacing:-.02em;color:var(--bright);text-shadow:0 0 24px rgba(57,255,136,.25);white-space:nowrap;margin:var(--s2) 0;font-variant-numeric:tabular-nums;min-height:1em}
+#big.unc{color:var(--amber);text-shadow:0 0 24px rgba(255,192,105,.2)}#big.fail{color:var(--alert);text-shadow:0 0 24px rgba(255,123,114,.25)}
+#bigSub{font:13px/1.5 var(--mono);color:var(--dim);min-height:3em}
+.exp{font:12.5px/1.6 var(--mono);color:var(--dim);margin:var(--s2) 0 0;min-height:1.6em}.exp b{color:var(--amber);font-weight:700;letter-spacing:.08em}
+@media (max-width:560px){.brand .sub{display:none}.hero{padding:var(--s4) var(--s1) var(--s2)}#bigSub{font-size:12px;min-height:0}.exp{font-size:11.5px}}
+#big.idle{color:var(--grid);text-shadow:none}
+/* stage */
+.stage{padding:var(--s2)}.stage .ph{padding:var(--s1) var(--s2) 0}
+.stage canvas{background:radial-gradient(ellipse at center,#06120c 0%,#020604 75%)}
+.stage .note{padding:0 var(--s2) var(--s1)}
+/* telemetry strip */
+.telemetry{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);background:rgba(4,7,10,.85);margin:calc(-1*var(--s4) + var(--s2)) 0 var(--s4)}
+.cell{padding:var(--s2) var(--s3);border-right:1px solid var(--grid);min-width:0}.cell:last-child{border-right:0}
+.cell i{display:block;font:500 10px var(--mono);letter-spacing:.16em;color:var(--dim);font-style:normal}
+.cell b{display:block;font:600 16px/1.5 var(--mono);color:var(--bright);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:560px){.telemetry{grid-template-columns:repeat(2,1fr)}.cell:nth-child(2){border-right:0}.cell:nth-child(-n+2){border-bottom:1px solid var(--grid)}}
+/* dock */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s2);
+  padding:var(--s2) max(var(--s3),env(safe-area-inset-left)) calc(var(--s2) + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(4,7,10,.6),rgba(4,7,10,.96) 35%);border-top:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.dock button{margin:0;min-height:52px;padding:0 var(--s1);font-size:12px}
+@media (min-width:900px){.dock{left:50%;right:auto;transform:translateX(-50%);width:880px}}
+@media (max-width:420px){.dock{grid-template-columns:repeat(2,1fr)}.dock button{min-height:46px}}
+/* reveals */
+.reveal{opacity:0;transform:translateY(8px);animation:rise .6s var(--ease) forwards;animation-delay:calc(var(--i,0)*50ms)}
+@keyframes rise{to{opacity:1;transform:none}}
+section.proof ul{padding-left:1.1em;margin:var(--s2) 0 0}section.proof li{margin:0 0 var(--s2);color:var(--bright);font-size:14px}section.proof li strong{color:var(--hud)}
+/* overlays */
+#bat{position:fixed;inset:0;z-index:30;background:#000;display:none}
+#bat canvas{width:100%;height:100%;background:#000}
+.ovbar{position:absolute;top:max(var(--s2),env(safe-area-inset-top));left:var(--s2);right:var(--s2);display:flex;justify-content:space-between;align-items:center;gap:var(--s2);
+  font:600 11px var(--mono);letter-spacing:.16em;color:var(--hud);text-shadow:var(--glow);text-transform:uppercase}
+.ovbar button{margin:0;background:rgba(2,10,5,.8)}
+#ar{position:fixed;inset:0;z-index:31;background:#000;display:none}#ar video{width:100%;height:100%;object-fit:cover}
+#ar .cross{position:absolute;left:50%;top:50%;width:72px;height:72px;margin:-36px 0 0 -36px;--c:var(--hud);--l:16px;
+  background:linear-gradient(var(--c),var(--c)) top left/var(--l) 2px no-repeat,linear-gradient(var(--c),var(--c)) top left/2px var(--l) no-repeat,linear-gradient(var(--c),var(--c)) top right/var(--l) 2px no-repeat,linear-gradient(var(--c),var(--c)) top right/2px var(--l) no-repeat,linear-gradient(var(--c),var(--c)) bottom left/var(--l) 2px no-repeat,linear-gradient(var(--c),var(--c)) bottom left/2px var(--l) no-repeat,linear-gradient(var(--c),var(--c)) bottom right/var(--l) 2px no-repeat,linear-gradient(var(--c),var(--c)) bottom right/2px var(--l) no-repeat;filter:drop-shadow(0 0 6px rgba(57,255,136,.6))}
+#ar .tag{position:absolute;left:50%;top:calc(50% + 52px);transform:translateX(-50%);text-align:center;color:var(--bright);text-shadow:0 1px 8px #000;font-family:var(--mono)}
+#arDist{font:700 3.4rem/1 var(--mono)}#arSub{font:12px var(--mono);letter-spacing:.08em;color:var(--hud)}
+@media (prefers-reduced-motion:reduce){.fx-scan,#modeSweep{display:none}.reveal{animation:none;opacity:1;transform:none}.badge::before{animation:none!important}*{transition:none!important}}
 </style></head>
 <body>
-<h1>EchoMap — your phone is a bat</h1>
-<p class="lede">Chirp, listen, measure the wall. FMCW acoustic ranging with a from-scratch FFT matched filter, entirely in this page. No LiDAR, no ML, no install. <strong>Prototype:</strong> synthetic-validated; live accuracy depends on your phone. Not a navigation or safety device.</p>
+<div class="fx-grid"></div><div class="fx-vignette"></div><div class="fx-scan"></div><div id="modeSweep"></div>
 
-<div class="readout"><div id="big">—</div><div><span id="modeBadge" class="badge">IDLE</span><div id="bigSub">Run a synthetic sweep, or go live.</div></div></div>
+<header class="rail reveal" style="--i:0">
+  <div class="brand"><span class="logo">ECHOMAP</span><span class="sub">// ACTIVE ACOUSTIC SONAR · BROWSER</span></div>
+  <div class="rail-data">
+    <span id="modeBadge" class="badge">IDLE</span>
+    <span class="kv"><i>HDG</i><b id="railHdg">---°</b></span>
+    <span class="kv"><i>FS</i><b id="railSr">-- kHz</b></span>
+    <span class="kv"><i>CHIRPS</i><span id="chirpBar" class="seg"></span></span>
+  </div>
+</header>
 
-<p id="exp" class="note" style="min-height:2.6em;margin-top:0"></p>
-<div>
-<button id="liveSweep" class="primary">Live sweep (rotate slowly)</button>
-<button id="batBtn">Bat-vision</button>
-<button id="sweep">Synthetic room sweep</button>
-<button id="live">Live chirp ×5 (preflight)</button>
-<button id="doppler">Synthetic moving target</button>
-<button id="arBtn">Camera overlay</button>
-<label style="display:inline-block;margin-left:.2rem"><input id="voice" type="checkbox"> voice readout</label>
-<label style="display:inline-block;margin-left:.4rem">waveform <select id="wave"><option value="chirp">chirp 4–10 kHz</option><option value="mseq">m-sequence (coded)</option><option value="zc">Zadoff-Chu (coded)</option></select></label>
-<div id="micSettings" class="note"></div>
-</div>
+<section class="hero reveal" style="--i:1">
+  <div class="lbl" id="bigLbl">Range · nearest wall</div>
+  <div id="big" class="idle">-.-- m</div>
+  <div id="bigSub">Your phone is a bat. It chirps (audible 4–10 kHz), listens, and measures the wall with a from-scratch matched filter. Tap <b>Synthetic</b> to see it, or <b>Live sweep</b> to use your mic.</div>
+  <p id="exp" class="exp"></p>
+</section>
 
-<div class="tabs" style="margin-top:.5rem">
-<button data-view="radar" class="on">Radar</button><button data-view="3d">3D echo view</button><button data-view="plan">Floor plan</button>
-<span id="viewNote" class="note"></span>
-</div>
-<canvas id="cv" width="720" height="460"></canvas>
-<p class="note" id="sweepNote">3D echo view = <b>orientation-projected echo visualization (approximate)</b>: each column is one chirp's range placed at the gyro heading when it was heard. Drag to orbit, pinch/scroll to zoom; idle auto-rotates. Phone speakers are not a narrow beam, so live maps are experimental.</p>
+<section class="panel stage brk reveal" style="--i:2">
+  <div class="ph"><div class="tabs seg-ctl"><button data-view="radar" class="on">Scope</button><button data-view="3d">3D echo</button><button data-view="plan">Plan</button></div><span id="viewNote" class="lbl"></span></div>
+  <canvas id="cv" width="720" height="460"></canvas>
+  <p class="note" id="sweepNote">3D echo = <b>orientation-projected echo visualization (approximate)</b>: each column is one chirp's range at the gyro heading when it was heard. Drag to orbit, pinch to zoom. Phone speakers are not a beam, so live maps are experimental.</p>
+</section>
+<section class="telemetry reveal" style="--i:3">
+  <div class="cell"><i>Median · 5</i><b id="tmMed">—</b></div>
+  <div class="cell"><i>Spread</i><b id="tmSpread">—</b></div>
+  <div class="cell"><i>CFAR det · Q</i><b><span id="tmCfar">—</span> <span id="tmQ" class="seg"></span></b></div>
+  <div class="cell"><i>Track</i><b id="tmTrk">—</b></div>
+</section>
 
-<h3>Moving target: range + range rate (Kalman) <span id="trackLabel" class="note"></span></h3>
-<canvas id="track" width="720" height="150"></canvas>
-<p class="note">Dots = raw CFAR ranges; line = Kalman filtered range with ±2σ band. "Range rate" = change in range per second from successive chirps (not an acoustic Doppler shift). Approach/retreat gestures fire once per motion.</p>
-<h3>Echo power (dB) + adaptive CFAR threshold <span id="cfarLabel" class="note"></span></h3>
-<canvas id="cfar" width="720" height="200"></canvas>
-<p class="note">Cell-averaging CFAR: the yellow threshold follows the local noise floor (guard 10 + 48 training cells, nominal Pfa 1e-6; measured ≈0.1 false alarms/frame on seeded noise because matched-filter cells are correlated). Green marks = detections, labelled with signal quality (peak / local background).</p>
+<nav class="dock">
+  <button id="liveSweep" class="primary">Live sweep</button>
+  <button id="batBtn">Bat-vision</button>
+  <button id="live">Preflight ×5</button>
+  <button id="sweep">Synthetic</button>
+</nav>
 
-<h3>Spectrogram <span id="specLabel" class="note">(direct chirp vs its echo)</span></h3>
-<canvas id="spec" width="720" height="190"></canvas>
-<p class="note">0–12 kHz vs time after the direct arrival. The chirp sweeps 4→10 kHz in 50 ms; its echo is the same sweep shifted right by τ = 2d/c. Dashed overlays mark where the detector says each sweep is.</p>
+<section class="panel reveal" style="--i:4">
+  <div class="ph"><h3><span class="idx">01</span>Instruments</h3><span id="micSettings" class="note"></span></div>
+  <button id="doppler">Synthetic walker</button><button id="arBtn">Camera overlay</button>
+  <div><label class="inline"><input id="voice" type="checkbox" class="switch"> Voice readout</label>
+  <label class="inline">Waveform <select id="wave"><option value="chirp">chirp 4–10 kHz</option><option value="mseq">m-sequence (coded)</option><option value="zc">Zadoff-Chu (coded)</option></select></label></div>
+</section>
 
-<h2>Echo profile <span id="profileLabel" class="note">(run synthetic sweep or live chirp)</span></h2>
-<canvas id="profile" width="720" height="220"></canvas>
-<p class="note">Correlation magnitude vs distance. Tall bar at 0 m = direct speaker→mic path (auto-calibration reference). Marked peaks = echoes. If no peak stands above the noise floor, EchoMap says <em>uncertain</em> instead of inventing a number.</p>
-<h3>Range-over-time waterfall (one row per chirp)</h3>
-<canvas id="waterfall" width="720" height="120"></canvas>
+<section class="panel reveal" style="--i:5">
+  <div class="ph"><h3><span class="idx">02</span>Track · range + range rate</h3><span id="trackLabel" class="note"></span></div>
+  <canvas id="track" width="720" height="150"></canvas>
+  <p class="note">Dots = raw CFAR ranges; line = Kalman range with ±2σ band. "Range rate" = change in range per second from successive chirps, not an acoustic Doppler shift. Approach / retreat gestures fire once per motion.</p>
+</section>
+<section class="panel reveal" style="--i:6">
+  <div class="ph"><h3><span class="idx">03</span>Echo power · CFAR</h3><span id="cfarLabel" class="note"></span></div>
+  <canvas id="cfar" width="720" height="200"></canvas>
+  <p class="note">Cell-averaging CFAR: the amber threshold follows the local noise floor (guard 10 + 48 training cells, nominal Pfa 1e-6; measured ≈0.1 false alarms/frame on seeded noise, because matched-filter cells are correlated). Green = detections with signal quality Q (peak / local background).</p>
+</section>
+<section class="panel reveal" style="--i:7">
+  <div class="ph"><h3><span class="idx">04</span>Spectrogram</h3><span id="specLabel" class="note">(direct chirp vs its echo)</span></div>
+  <canvas id="spec" width="720" height="190"></canvas>
+  <p class="note">0–12 kHz vs time after the direct arrival. The chirp sweeps 4→10 kHz in 50 ms; its echo is the same sweep shifted right by τ = 2d/c.</p>
+</section>
+<section class="panel reveal" style="--i:8">
+  <div class="ph"><h3><span class="idx">05</span>Echo profile</h3><span id="profileLabel" class="note">(run synthetic sweep or live chirp)</span></div>
+  <canvas id="profile" width="720" height="220"></canvas>
+  <p class="note">Correlation magnitude vs distance. Tall bar at 0 m = direct speaker→mic path (latency reference). If no peak stands above the noise floor, EchoMap says <b>uncertain</b> instead of inventing a number.</p>
+  <div class="ph" style="margin-top:var(--s3)"><span class="lbl">Range waterfall · one row per chirp</span></div>
+  <canvas id="waterfall" width="720" height="120"></canvas>
+</section>
 
-<h2>Preflight vs tape measure</h2>
-<label>Room temperature °C <input id="temp" type="number" value="20" style="width:5rem"></label>
-<label>Calibration offset (samples, live mode) <input id="cal" type="number" value="0" style="width:7rem"></label>
-<label>Tape-measure distance to wall, m (page computes error + verdict) <input id="tape" type="number" step="0.01" min="0" placeholder="e.g. 2.00" style="width:7rem"></label>
-<button id="copyReport" disabled>Copy preflight report</button>
-<pre id="out">Press the synthetic sweep: a 5×4 m room, phone in the middle. Every angle runs the real detector on a simulated echo.</pre>
+<section class="panel brk reveal" style="--i:9">
+  <div class="ph"><h3><span class="idx">06</span>Preflight · tape measure</h3><span class="note">the only live accuracy claim</span></div>
+  <label class="inline">Temp °C <input id="temp" type="number" value="20" style="width:5rem"></label>
+  <label class="inline">Cal offset (samples) <input id="cal" type="number" value="0" style="width:6rem"></label>
+  <label class="inline">Tape distance m <input id="tape" type="number" step="0.01" min="0" placeholder="2.00" style="width:6rem"></label>
+  <div><button id="copyReport" disabled>Copy preflight report</button></div>
+  <pre id="out">Tap Synthetic: a 5×4 m room, phone in the middle. Every angle runs the real detector on a simulated echo.</pre>
+</section>
 
-<h2>Lab: replayable proof mode + evidence</h2>
-<div><select id="labScenario"></select> seed <input id="labSeed" type="number" value="1" style="width:4rem">
-<button id="labRun" class="primary">Run scenario</button><button id="labTable">All-scenario table</button><button id="labExport">Export sequence</button><button id="labRecord">Record live frames</button>
-<label style="display:inline-block">Replay <input id="labReplayFile" type="file" accept=".json,application/json" style="width:12rem"></label></div>
-<div><button id="labCoherent">Coherent ×16</button><button id="labSuperres">Super-resolution</button><button id="labCodes">Coded waveforms</button><button id="labMaterial">Material (exp.)</button><button id="labRt60">RT60 decay</button><button id="labMicro">Micro-motion (exp.)</button><button id="labSlam">SLAM</button><button id="labBistatic">Bistatic</button></div>
-<div><button id="bisTx">Bistatic transmit (phone A)</button><button id="bisRx">Bistatic receive (phone B)</button><label style="display:inline-block">A–B distance m <input id="bisD" type="number" step="0.01" placeholder="tape" style="width:5rem"></label></div>
-<canvas id="lab" width="720" height="330"></canvas>
-<pre id="labOut">Pick a seeded scenario and run it: ground truth → echo profile → CFAR threshold → Kalman tracker, scored. The blank scenario must not map a room.</pre>
-<section class="proof">
-<h2 style="margin-top:0">Proof, honestly labeled</h2>
-<p class="note">Labels: <b style="color:#4ade80">LIVE</b> = your mic now · <b style="color:#facc15">RECORDED</b> = replayed export · <b style="color:#a78bfa">SYNTHETIC</b> = simulated echoes with known ground truth · <b>EXPERIMENTAL</b> = shown with confidence, never asserted.</p>
+<section class="panel reveal" style="--i:10">
+  <div class="ph"><h3><span class="idx">07</span>Lab · replayable proof</h3><span class="note">seeded · deterministic</span></div>
+  <div><label class="inline"><select id="labScenario"></select></label><label class="inline">seed <input id="labSeed" type="number" value="1" style="width:4.5rem"></label></div>
+  <div><button id="labRun" class="primary">Run scenario</button><button id="labTable">All-scenario table</button><button id="labExport">Export</button><button id="labRecord">Record live frames</button>
+  <label class="inline">Replay <input id="labReplayFile" type="file" accept=".json,application/json" style="width:13rem"></label></div>
+  <div><button id="labCoherent">Coherent ×16</button><button id="labSuperres">Super-res</button><button id="labCodes">Coded waveforms</button><button id="labMaterial">Material · exp</button><button id="labRt60">RT60</button><button id="labMicro">Micro-motion · exp</button><button id="labSlam">SLAM</button><button id="labBistatic">Bistatic</button></div>
+  <div><button id="bisTx">Bistatic TX (phone A)</button><button id="bisRx">Bistatic RX (phone B)</button><label class="inline">A–B m <input id="bisD" type="number" step="0.01" placeholder="tape" style="width:5rem"></label></div>
+  <canvas id="lab" width="720" height="330" style="margin-top:var(--s2)"></canvas>
+  <pre id="labOut">Pick a seeded scenario and run it: ground truth → echo profile → CFAR threshold → Kalman tracker, scored. The blank scenario must not map a room.</pre>
+</section>
+<section class="panel proof reveal" style="--i:11">
+<div class="ph"><h3><span class="idx">08</span>Proof · honestly labeled</h3></div>
+<p class="note">Labels: <span class="badge live">LIVE</span> = your mic now · <span class="badge exp">RECORDED</span> = replayed export · <span class="badge sim">SYNTHETIC</span> = simulated echoes with known ground truth · <span class="badge exp">EXPERIMENTAL</span> = shown with confidence, never asserted.</p>
 <ul>
 <li><strong>70/70 automated tests pass</strong> (<code>npm test</code>), all seeded and deterministic: FFT, matched filter, latency auto-calibration, CFAR (0/1/2 targets, rising noise floor, strong direct path), coherent integration (incl. phase-drift failure), Kalman tracker (approach/retreat, occlusion, outlier, track loss), gesture false-trigger test, proof-mode replay, super-resolution (incl. failure cases), coded waveforms, material classifier, RT60, micro-motion (incl. empty scene), bistatic clock offset/drift, SLAM trajectory + loop closure, floor plan, bat-vision timing.</li>
 <li><strong>Resolution vs precision:</strong> bandwidth B = 6 kHz gives two-target range resolution ΔR ≈ c/2B ≈ 2.9 cm. Single-target precision is finer (sub-cm on synthetic echoes) but is not resolution. Super-resolution below 2.9 cm works only at high SNR with the right model order (failure cases shown in the Lab).</li>
@@ -99,9 +218,8 @@ section.proof{background:var(--panel);border-radius:12px;padding:1rem;margin:1re
 <li><strong>Approximate by design:</strong> the 3D view is an orientation-projected echo visualization (phone speakers are not a beam; gyro heading drifts); SLAM assumes a rectangular room; "range rate" comes from successive ranges, not a Doppler shift.</li>
 <li>Zero dependencies, from-scratch DSP. Not a navigation, medical, health, or safety device.</li>
 </ul></section>
-
-<div id="ar"><video id="arVideo" playsinline muted autoplay></video><div class="cross"></div><div class="tag"><div id="arDist">—</div><div id="arSub">starting…</div></div><div class="bar"><span id="arLabel">CAMERA OVERLAY</span><button id="arClose">Close</button></div></div>
-<div id="bat"><canvas id="batcv"></canvas><div class="bar"><span id="batLabel">BAT-VISION</span><button id="batClose">Close</button></div></div>
+<div id="ar"><video id="arVideo" playsinline muted autoplay></video><div class="cross"></div><div class="tag"><div id="arDist">—</div><div id="arSub">starting…</div></div><div class="ovbar"><span id="arLabel">Camera overlay</span><button id="arClose">Close</button></div></div>
+<div id="bat"><canvas id="batcv"></canvas><div class="ovbar"><span id="batLabel">Bat-vision</span><button id="batClose">Close</button></div></div>
 
 <script type="module">
 import { estimateDistances, estimateLiveDistances, chirp, summarizeReads, echoProfile, preflightReport, speedOfSound } from './src/dsp.mjs';
@@ -119,75 +237,176 @@ import { bistaticEllipse } from './src/bistatic.mjs';
 import { SCENARIOS } from './src/proof.mjs';
 import { initLab } from './src/lab-ui.mjs';
 const $=id=>document.getElementById(id), out=$('out');
-const cv=$('cv'),ctx=cv.getContext('2d');
-const C={accent:'#38bdf8',ok:'#4ade80',warn:'#f87171',direct:'#facc15',dim:'#64748b',line:'#1e293b',sim:'#a78bfa'};
+const DPR=Math.min(2,devicePixelRatio||1);
+function hidpi(c,x,w,h){c.width=w*DPR;c.height=h*DPR;x.setTransform(DPR,0,0,DPR,0,0);}
+const cv=$('cv'),ctx=cv.getContext('2d');hidpi(cv,ctx,720,460);
+const C={accent:'#7fe9ff',ok:'#39ff88',warn:'#ff7b72',direct:'#ffc069',dim:'#5e8a73',line:'#12241c',sim:'#b9a3ff',text:'#eafff2'};
+const MONO='ui-monospace,"SF Mono",Menlo,Consolas,monospace';
 
 // ---------------- shared state ----------------
 const S={ view:'radar', sweep:[], sweepSource:null, sweepTruth:null, plan:null, corners:[], dirty:true,
   cam:{yaw:0.6,pitch:0.75,dist:11}, lastInteract:0, track:[], trackSource:null,
   bat:{open:false, emitAt:0, walls:[], source:null, heading:null}, heading:null };
-function setMode(kind,text){const b=$('modeBadge');b.className='badge'+(kind==='live'?' live':kind==='sim'?' sim':'');b.textContent=kind==='live'?'LIVE':kind==='sim'?'SYNTHETIC':'IDLE';if(text)$('bigSub').textContent=text;}
-function setBig(d,sub){$('big').textContent=d==null?'uncertain':d.toFixed(2)+' m';if(sub)$('bigSub').textContent=sub;}
+// ---------------- HUD layer (presentation only) ----------------
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const HUD={reads:[],lastMode:null,decodeT:0};
+function fxModeSweep(){if(RM.matches)return;const m=$('modeSweep');m.classList.remove('go');void m.offsetWidth;m.classList.add('go');}
+function decodeTo(el,final){
+  if(RM.matches||el.textContent===final){el.textContent=final;return;}
+  const glyphs='0123456789.#/<>-',t0=performance.now(),id=++HUD.decodeT;
+  const step=now=>{if(id!==HUD.decodeT)return;const k=Math.min(1,(now-t0)/260);
+    el.textContent=[...final].map((ch,i)=>(ch===' '||i<k*final.length)?ch:glyphs[(Math.random()*glyphs.length)|0]).join('');
+    if(k<1)requestAnimationFrame(step);else el.textContent=final;};
+  requestAnimationFrame(step);}
+function segBar(el,cells){el.innerHTML=cells.map(c=>`<span class="${c}"></span>`).join('');}
+function hudRead(d){HUD.reads.push(d);if(HUD.reads.length>10)HUD.reads.shift();
+  segBar($('chirpBar'),Array.from({length:10},(_,i)=>{const v=HUD.reads[i-10+HUD.reads.length];return v===undefined?'':v==null?'unc':'ok';}));
+  const ok=HUD.reads.slice(-5).filter(v=>v!=null).sort((a,b)=>a-b);
+  $('tmMed').textContent=ok.length?ok[ok.length>>1].toFixed(2)+' m':'—';
+  $('tmSpread').textContent=ok.length>1?'±'+((ok.at(-1)-ok[0])*50).toFixed(1)+' cm':'—';}
+function hudCfar(res){const n=res?.detections?.length??0;$('tmCfar').textContent=String(n);
+  const q=n?Math.max(...res.detections.map(d=>d.qualityDb)):0;HUD.lastQ=n?q:null;const lv=Math.max(0,Math.min(8,Math.round(q/4)));
+  segBar($('tmQ'),Array.from({length:8},(_,i)=>i<lv?(lv<=2?'bad':lv<=4?'unc':'ok'):''));}
+function hudTrack(st){if(!st){$('tmTrk').textContent='—';return;}
+  $('tmTrk').textContent=st.state==='none'?'SEARCH':st.state.toUpperCase()+(st.range!=null?` ${st.range.toFixed(2)}m ${st.rate>=0?'+':''}${st.rate.toFixed(2)}`:'');}
+function hudVerdict(v){const b=$('big'),h=document.querySelector('.hero');const fail=String(v).toLowerCase()==='fail';
+  b.classList.toggle('fail',fail);h.classList.toggle('fail',fail);$('bigLbl').textContent=fail?'PREFLIGHT FAIL · check volume, distance, and the tape':'Range · preflight '+String(v).toUpperCase();}
+function setMode(kind,text){const b=$('modeBadge');b.className='badge'+(kind==='live'?' live':kind==='sim'?' sim':'');b.textContent=kind==='live'?'LIVE':kind==='sim'?'SYNTHETIC':'IDLE';
+  if(kind!==HUD.lastMode){HUD.lastMode=kind;fxModeSweep();}if(text)$('bigSub').textContent=text;}
+function setBig(d,sub){const b=$('big'),h=document.querySelector('.hero');const unc=d==null;
+  b.classList.toggle('unc',unc);b.classList.remove('fail','idle');h.classList.toggle('unc',unc);h.classList.remove('fail');
+  $('bigLbl').textContent=unc?'NO ECHO — face a flat wall, volume max':'Range · nearest wall';
+  decodeTo(b,unc?'uncertain':d.toFixed(2)+' m');hudRead(unc?null:d);if(sub)$('bigSub').textContent=sub;}
 function refit(){const pts=S.sweep.filter(p=>p.distanceM!=null);
   S.plan=fitFloorPlan(pts,{minPoints:12});S.corners=detectCorners(binSweep(pts,5)).filter(c=>c.kind==='corner'||c.kind==='discontinuity');S.dirty=true;}
 
-// ---------------- main view: radar / 3D / plan ----------------
-function drawRadar(){const W=720,H=460,CX=360,CY=240,SC=52;ctx.clearRect(0,0,W,H);ctx.strokeStyle=C.line;ctx.fillStyle=C.dim;ctx.font='12px system-ui';
-  for(const r of [1,2,3,4]){ctx.beginPath();ctx.arc(CX,CY,r*SC,0,7);ctx.stroke();ctx.fillText(r+' m',CX+r*SC+4,CY-4);}
-  ctx.fillText('heading 0°',CX-28,14);
-  const col=S.sweepSource==='live'?C.ok:C.accent;
-  for(const p of S.sweep){if(p.distanceM==null)continue;const q=toXY(p);ctx.fillStyle=col;ctx.beginPath();ctx.arc(CX+q.x*SC,CY-q.y*SC,3.5,0,7);ctx.fill();}
-  if(S.heading!=null){const a=S.heading*Math.PI/180;ctx.strokeStyle=C.direct;ctx.beginPath();ctx.moveTo(CX,CY);ctx.lineTo(CX+Math.sin(a)*60,CY-Math.cos(a)*60);ctx.stroke();}
-  ctx.fillStyle=C.direct;ctx.beginPath();ctx.arc(CX,CY,5,0,7);ctx.fill();
-  label3(`${S.sweepSource?S.sweepSource.toUpperCase():''} ${S.sweep.filter(p=>p.distanceM!=null).length} points`);}
-function label3(t){ctx.fillStyle=S.sweepSource==='live'?C.ok:S.sweepSource==='sim'?C.sim:C.dim;ctx.font='600 13px system-ui';ctx.fillText(t,10,452);}
+// ---------------- main view: PPI scope / 3D / plan ----------------
+const easeExpo=k=>k>=1?1:1-Math.pow(2,-10*k);
+const FX={born:new WeakMap(),lastN:0,bursts:[],dust:[],planT:0,planKey:null,lock:null,lockT:0,vyaw:0,tilt:0,sweepA:0,lastNow:0};
+for(let i=0;i<70;i++)FX.dust.push({x:(Math.random()-.5)*10,y:(Math.random()-.5)*10,z:Math.random()*3,vx:(Math.random()-.5)*.08,vy:(Math.random()-.5)*.08,vz:(Math.random()-.5)*.04});
+addEventListener('deviceorientation',e=>{if(e.gamma!=null)FX.tilt=Math.max(-30,Math.min(30,e.gamma));},{passive:true});
+const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);
+  r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.18,'rgba(255,255,255,.55)');r.addColorStop(.5,'rgba(255,255,255,.12)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return c;})();
+const tinted={};function sprite(rgb){if(tinted[rgb])return tinted[rgb];const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.drawImage(GLOW,0,0);g.globalCompositeOperation='source-in';g.fillStyle=`rgb(${rgb})`;g.fillRect(0,0,64,64);return tinted[rgb]=c;}
+function glowAt(x,y,size,rgb,a){ctx.globalAlpha=a;ctx.drawImage(sprite(rgb),x-size/2,y-size/2,size,size);ctx.globalAlpha=1;}
+function srcRGB(){return S.sweepSource==='live'?'57,255,136':S.sweepSource==='sim'?'127,233,255':'143,184,162';}
+// track newly-arrived points (for blip brighten + 3D echo bursts); bounded
+function trackArrivals(now){const n=S.sweep.length;if(n<FX.lastN)FX.lastN=0;
+  for(let i=FX.lastN;i<n;i++){const p=S.sweep[i];FX.born.set(p,now);
+    if(p.distanceM!=null&&!RM.matches){const q=toXY(p);for(let k=0;k<12;k++){const a=Math.random()*6.283,e=Math.random()*1.2;FX.bursts.push({x:q.x,y:q.y,z:0.2+Math.random()*1.8,vx:Math.cos(a)*.9*e,vy:Math.sin(a)*.9*e,vz:(Math.random()-.3)*.8,t:now});}}}
+  FX.lastN=n;if(FX.bursts.length>240)FX.bursts.splice(0,FX.bursts.length-240);}
+const SC0=52,CX0=360,CY0=232;
+function drawRadar(now){const W=720,H=460,CX=CX0,CY=CY0,SC=SC0,R=4.2*SC;ctx.clearRect(0,0,W,H);
+  const bg=ctx.createRadialGradient(CX,CY,0,CX,CY,R+20);bg.addColorStop(0,'rgba(57,255,136,.07)');bg.addColorStop(1,'rgba(57,255,136,0)');ctx.fillStyle=bg;ctx.beginPath();ctx.arc(CX,CY,R+20,0,7);ctx.fill();
+  ctx.font='12px '+MONO;ctx.textAlign='left';
+  for(const r of [1,2,3,4]){ctx.strokeStyle=r===4?'rgba(57,255,136,.45)':'rgba(57,255,136,.16)';ctx.beginPath();ctx.arc(CX,CY,r*SC,0,7);ctx.stroke();ctx.fillStyle='rgba(143,184,162,.8)';ctx.fillText(r+'m',CX+r*SC+3,CY-3);}
+  ctx.strokeStyle='rgba(57,255,136,.10)';ctx.beginPath();ctx.moveTo(CX-R,CY);ctx.lineTo(CX+R,CY);ctx.moveTo(CX,CY-R);ctx.lineTo(CX,CY+R);ctx.stroke();
+  for(let a=0;a<360;a+=5){const t=a*Math.PI/180,l=a%30===0?9:a%10===0?5:2.5;ctx.strokeStyle=a%30===0?'rgba(57,255,136,.6)':'rgba(57,255,136,.28)';
+    ctx.beginPath();ctx.moveTo(CX+Math.sin(t)*R,CY-Math.cos(t)*R);ctx.lineTo(CX+Math.sin(t)*(R+l),CY-Math.cos(t)*(R+l));ctx.stroke();
+    if(a%30===0){ctx.fillStyle='rgba(143,184,162,.9)';ctx.textAlign='center';ctx.fillText(String(a).padStart(3,'0'),CX+Math.sin(t)*(R+20),CY-Math.cos(t)*(R+20)+3);}}
+  ctx.textAlign='left';
+  // sweep: follows the gyro heading when live, otherwise a steady 4 s rotation
+  const dt=Math.min(.1,(now-(FX.lastNow||now))/1000);FX.lastNow=now;
+  if(S.heading!=null)FX.sweepA=S.heading*Math.PI/180;else if(!RM.matches)FX.sweepA=(FX.sweepA+dt*Math.PI/2)%(2*Math.PI);
+  const sa=FX.sweepA,rgb=srcRGB();
+  if(!RM.matches){const N=28,span=0.9;ctx.globalCompositeOperation='lighter';
+    for(let i=0;i<N;i++){const a1=sa-span*i/N,a0=sa-span*(i+1)/N;ctx.fillStyle=`rgba(57,255,136,${(0.16*(1-i/N)**2).toFixed(3)})`;ctx.beginPath();ctx.moveTo(CX,CY);ctx.arc(CX,CY,R,a0-Math.PI/2,a1-Math.PI/2);ctx.closePath();ctx.fill();}
+    ctx.globalCompositeOperation='source-over';}
+  ctx.strokeStyle='rgba(234,255,242,.85)';ctx.lineWidth=1.5;ctx.shadowColor='rgba(57,255,136,.9)';ctx.shadowBlur=10;ctx.beginPath();ctx.moveTo(CX,CY);ctx.lineTo(CX+Math.sin(sa)*R,CY-Math.cos(sa)*R);ctx.stroke();ctx.shadowBlur=0;ctx.lineWidth=1;
+  // blips: brighten on arrival / sweep pass, decay over 2 s to a persistence floor
+  let n=0,last=null;ctx.globalCompositeOperation='lighter';
+  for(const p of S.sweep){if(p.distanceM==null)continue;n++;last=p;const q=toXY(p),x=CX+q.x*SC,y=CY-q.y*SC;
+    const age=(now-(FX.born.get(p)??0))/1000,pa=((sa-p.headingDeg*Math.PI/180)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
+    const hit=Math.max(Math.exp(-age/0.7),S.heading==null&&!RM.matches?Math.exp(-pa/(Math.PI/2)/0.6*1.2):0);
+    const a=RM.matches?0.9:0.32+0.68*hit;glowAt(x,y,10+18*hit,rgb,a);ctx.fillStyle=`rgba(234,255,242,${(0.4+0.6*hit).toFixed(2)})`;ctx.fillRect(x-1,y-1,2,2);}
+  ctx.globalCompositeOperation='source-over';
+  // phone
+  if(S.heading!=null){const a=S.heading*Math.PI/180;ctx.strokeStyle=C.direct;ctx.beginPath();ctx.moveTo(CX,CY);ctx.lineTo(CX+Math.sin(a)*34,CY-Math.cos(a)*34);ctx.stroke();}
+  ctx.fillStyle=C.direct;ctx.fillRect(CX-3,CY-5,6,10);
+  // data tag on the newest contact
+  const tagFor=(p,lockd)=>{const q=toXY(p),x=CX+q.x*SC,y=CY-q.y*SC,st=KT.hist.at(-1),tx=Math.max(4,Math.min(720-196,x+(x>CX?14:-206))),ty=Math.max(4,Math.min(420-66,y+(y>CY?14:-80)));
+    const lines=[`${lockd?'LOCK':'TRK'} ${String(S.sweep.indexOf(p)+1).padStart(3,'0')}`,`RNG ${p.distanceM.toFixed(2)}m BRG ${String(Math.round(normDeg(p.headingDeg))).padStart(3,'0')}°`,
+      st&&st.rate!=null?`RR ${st.rate>=0?'+':''}${st.rate.toFixed(2)} m/s`:'RR  —',`Q ${HUD.lastQ!=null?HUD.lastQ.toFixed(0)+' dB':'—'}`];
+    ctx.strokeStyle=lockd?'rgba(57,255,136,.9)':'rgba(57,255,136,.45)';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tx+(x>CX?0:192),ty+(y>CY?0:62));ctx.stroke();
+    ctx.fillStyle='rgba(3,8,6,.86)';ctx.fillRect(tx,ty,192,62);ctx.strokeRect(tx+.5,ty+.5,192,62);ctx.font='13px '+MONO;
+    lines.forEach((l,i)=>{ctx.fillStyle=i===0?C.ok:'#eafff2';ctx.fillText(l,tx+7,ty+15+i*14);});};
+  if(FX.lock&&S.sweep.includes(FX.lock)){const p=FX.lock,q=toXY(p),x=CX+q.x*SC,y=CY-q.y*SC,k=easeExpo(Math.min(1,(now-FX.lockT)/400)),s=26-12*k;
+    const ab=RM.matches?0:Math.max(0,1-(now-FX.lockT)/350)*3;
+    for(const [col,dx] of ab?[['rgba(255,123,114,.8)',-ab],['rgba(127,233,255,.8)',ab],['#39ff88',0]]:[['#39ff88',0]]){ctx.strokeStyle=col;ctx.lineWidth=1.5;
+      for(const [sx,sy] of [[-1,-1],[1,-1],[1,1],[-1,1]]){ctx.beginPath();ctx.moveTo(x+dx+sx*s,y+sy*s-sy*6);ctx.lineTo(x+dx+sx*s,y+sy*s);ctx.lineTo(x+dx+sx*s-sx*6,y+sy*s);ctx.stroke();}}
+    ctx.lineWidth=1;tagFor(p,true);}
+  else if(last)tagFor(last,false);
+  if(!n){ctx.fillStyle=C.dim;ctx.font='12px '+MONO;ctx.textAlign='center';ctx.fillText('NO CONTACTS — tap Synthetic, or Live sweep and turn slowly',CX,H-26);ctx.textAlign='left';}
+  label3(`${S.sweepSource?S.sweepSource.toUpperCase()+' · ':''}PPI · ${n} contacts · range rings 1 m · sweep = ${S.heading!=null?'gyro heading':'display only'}`);}
+function label3(t){ctx.fillStyle=S.sweepSource==='live'?C.ok:S.sweepSource==='sim'?C.sim:C.dim;ctx.font='600 11px '+MONO;ctx.fillText(t,10,452);}
+cv.addEventListener('pointerdown',e=>{if(S.view!=='radar')return;const r=cv.getBoundingClientRect(),mx=(e.clientX-r.left)*720/r.width,my=(e.clientY-r.top)*460/r.height;
+  let best=null,bd=22;for(const p of S.sweep){if(p.distanceM==null)continue;const q=toXY(p),d=Math.hypot(CX0+q.x*SC0-mx,CY0-q.y*SC0-my);if(d<bd){bd=d;best=p;}}
+  FX.lock=best===FX.lock?null:best;FX.lockT=performance.now();});
 function drawPlan(){const W=720,H=460;ctx.clearRect(0,0,W,H);const pts=S.sweep.filter(p=>p.distanceM!=null);
-  if(!S.plan){ctx.fillStyle=C.dim;ctx.font='15px system-ui';ctx.fillText('Floor plan appears after ≥12 confident points covering ≥270° of rotation.',110,230);label3('');return;}
+  if(!S.plan){ctx.fillStyle=C.dim;ctx.font='15px '+MONO;ctx.fillText('Floor plan appears after ≥12 confident points covering ≥270° of rotation.',110,230);label3('');return;}
   const poly=S.plan.polygon,xs=poly.map(p=>p.x),ys=poly.map(p=>p.y);
   const minX=Math.min(...xs,0),maxX=Math.max(...xs,0),minY=Math.min(...ys,0),maxY=Math.max(...ys,0);
   const sc=Math.min(600/(maxX-minX||1),360/(maxY-minY||1)),ox=W/2-(minX+maxX)/2*sc,oy=H/2+(minY+maxY)/2*sc;
   const P=p=>[ox+p.x*sc,oy-p.y*sc];
   ctx.strokeStyle=C.line;for(let gx=Math.floor(minX);gx<=maxX;gx++){ctx.beginPath();ctx.moveTo(...P({x:gx,y:minY}));ctx.lineTo(...P({x:gx,y:maxY}));ctx.stroke();}
   for(let gy=Math.floor(minY);gy<=maxY;gy++){ctx.beginPath();ctx.moveTo(...P({x:minX,y:gy}));ctx.lineTo(...P({x:maxX,y:gy}));ctx.stroke();}
-  ctx.fillStyle='rgba(56,189,248,.10)';ctx.strokeStyle=C.accent;ctx.lineWidth=3;ctx.beginPath();poly.forEach((p,i)=>i?ctx.lineTo(...P(p)):ctx.moveTo(...P(p)));ctx.closePath();ctx.fill();ctx.stroke();ctx.lineWidth=1;
-  ctx.fillStyle='rgba(148,163,184,.6)';for(const p of pts){const q=toXY(p);ctx.fillRect(...P(q).map(v=>v-1.5),3,3);}
-  ctx.font='600 14px system-ui';
+  ctx.fillStyle='rgba(127,233,255,.10)';ctx.strokeStyle=C.accent;ctx.lineWidth=3;ctx.beginPath();poly.forEach((p,i)=>i?ctx.lineTo(...P(p)):ctx.moveTo(...P(p)));ctx.closePath();ctx.fill();ctx.stroke();ctx.lineWidth=1;
+  ctx.fillStyle='rgba(143,184,162,.6)';for(const p of pts){const q=toXY(p);ctx.fillRect(...P(q).map(v=>v-1.5),3,3);}
+  ctx.font='600 14px '+MONO;
   const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
   const e1=mid(poly[0],poly[1]),e2=mid(poly[3],poly[0]);
-  ctx.fillStyle=C.text||'#e8ecf8';ctx.fillStyle='#e8ecf8';
+  ctx.fillStyle=C.text||'#eafff2';ctx.fillStyle='#eafff2';
   ctx.fillText(`${S.plan.widthM.toFixed(2)} m`,P(e1)[0]-24,P(e1)[1]+20);ctx.save();ctx.translate(P(e2)[0]-10,P(e2)[1]+24);ctx.rotate(-Math.PI/2);ctx.fillText(`${S.plan.depthM.toFixed(2)} m`,0,0);ctx.restore();
-  for(const w of S.plan.walls){const [x,y]=P(w.foot);ctx.strokeStyle='rgba(250,204,21,.5)';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(...P({x:0,y:0}));ctx.lineTo(x,y);ctx.stroke();ctx.setLineDash([]);
+  for(const w of S.plan.walls){const [x,y]=P(w.foot);ctx.strokeStyle='rgba(255,192,105,.5)';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(...P({x:0,y:0}));ctx.lineTo(x,y);ctx.stroke();ctx.setLineDash([]);
     const [lx,ly]=P({x:w.foot.x*0.78,y:w.foot.y*0.78});ctx.fillStyle=C.direct;ctx.textAlign='center';ctx.fillText(`Wall ${w.label} ${w.distanceM.toFixed(2)} m`,lx,ly+5);ctx.textAlign='left';}
   for(const c of S.corners){const [x,y]=P(toXY(c));ctx.strokeStyle=c.kind==='corner'?C.ok:C.warn;ctx.strokeRect(x-5,y-5,10,10);}
   ctx.fillStyle=C.direct;ctx.beginPath();ctx.arc(...P({x:0,y:0}),5,0,7);ctx.fill();
   if(S.pose){const [px,py]=P(S.pose);ctx.strokeStyle=C.ok;ctx.beginPath();ctx.arc(px,py,Math.max(6,S.pose.spreadM*sc),0,7);ctx.stroke();ctx.fillStyle=C.ok;ctx.fillText('phone pose (SLAM, approximate)',px+8,py+16);}
   label3(`${S.sweepSource?.toUpperCase()} floor plan ${S.plan.widthM.toFixed(2)} × ${S.plan.depthM.toFixed(2)} m · ${S.plan.rotationDeg}° · fit residual ${(S.plan.fitErrorM*100).toFixed(0)} cm · □ corner`);}
-function draw3D(){const W=720,H=460;ctx.clearRect(0,0,W,H);const cam={...S.cam,w:W,h:H};
-  const pr=v=>projectPoint(v,cam);const seg=(a,b)=>{const p=pr(a),q=pr(b);if(!p||!q)return;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();};
-  ctx.strokeStyle='rgba(51,65,85,.6)';for(let g=-4;g<=4;g++){seg([g,-4,0],[g,4,0]);seg([-4,g,0],[4,g,0]);}
-  const ZH=2.4;
+function draw3D(now){const W=720,H=460;ctx.clearRect(0,0,W,H);
+  const cam={...S.cam,yaw:S.cam.yaw+(RM.matches?0:FX.tilt*0.006),w:W,h:H};
+  const pr=v=>projectPoint(v,cam);const NEAR=cam.dist-5,FAR=cam.dist+6;const fog=d=>Math.max(0.06,Math.min(1,1-(d-NEAR)/(FAR-NEAR)));
+  // distance-faded floor grid (segments subdivided so fog varies along each line)
+  for(let g=-5;g<=5;g++)for(let k=-5;k<5;k++)for(const [a,b] of [[[g,k,0],[g,k+1,0]],[[k,g,0],[k+1,g,0]]]){const p=pr(a),q=pr(b);if(!p||!q)continue;
+    ctx.strokeStyle=`rgba(57,255,136,${(0.22*fog((p.depth+q.depth)/2)*(g===0?1.6:1)).toFixed(3)})`;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();}
+  // walls: extrude on first detection (expo-out), translucent fill + edge glow
+  const key=S.plan?S.plan.widthM.toFixed(1)+'x'+S.plan.depthM.toFixed(1):null;if(key&&!FX.planKey)FX.planT=now;FX.planKey=key;
+  const ZH=2.4*(S.plan?(RM.matches?1:easeExpo(Math.min(1,(now-FX.planT)/900))):1);
   if(S.plan){const poly=S.plan.polygon;const quads=poly.map((a,i)=>{const b=poly[(i+1)%4];
       const cs=[[a.x,a.y,0],[b.x,b.y,0],[b.x,b.y,ZH],[a.x,a.y,ZH]].map(pr);
       return {cs,depth:cs.every(Boolean)?cs.reduce((s,c)=>s+c.depth,0)/4:-1};}).filter(q=>q.depth>0).sort((p,q)=>q.depth-p.depth);
-    for(const q of quads){ctx.fillStyle='rgba(56,189,248,.08)';ctx.strokeStyle='rgba(56,189,248,.55)';ctx.beginPath();q.cs.forEach((c,i)=>i?ctx.lineTo(c.x,c.y):ctx.moveTo(c.x,c.y));ctx.closePath();ctx.fill();ctx.stroke();}}
-  const pts=S.sweep.filter(p=>p.distanceM!=null).map(p=>({...toXY(p)}));
-  const col=S.sweepSource==='live'?'74,222,128':'56,189,248';
-  const proj=pts.map(p=>({a:pr([p.x,p.y,0]),b:pr([p.x,p.y,ZH])})).filter(o=>o.a&&o.b).sort((p,q)=>q.a.depth-p.a.depth);
-  for(const o of proj){const g=ctx.createLinearGradient(o.a.x,o.a.y,o.b.x,o.b.y);g.addColorStop(0,`rgba(${col},.85)`);g.addColorStop(1,`rgba(${col},.05)`);
-    ctx.strokeStyle=g;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(o.a.x,o.a.y);ctx.lineTo(o.b.x,o.b.y);ctx.stroke();
-    ctx.fillStyle=`rgb(${col})`;ctx.fillRect(o.a.x-2,o.a.y-2,4,4);}
+    for(const q of quads){const f=fog(q.depth),path=()=>{ctx.beginPath();q.cs.forEach((c,i)=>i?ctx.lineTo(c.x,c.y):ctx.moveTo(c.x,c.y));ctx.closePath();};
+      const g=ctx.createLinearGradient(0,Math.min(q.cs[0].y,q.cs[1].y),0,Math.min(q.cs[2].y,q.cs[3].y));g.addColorStop(0,`rgba(127,233,255,${(.16*f).toFixed(3)})`);g.addColorStop(1,`rgba(127,233,255,${(.02*f).toFixed(3)})`);
+      path();ctx.fillStyle=g;ctx.fill();ctx.globalCompositeOperation='lighter';ctx.strokeStyle=`rgba(127,233,255,${(.18*f).toFixed(3)})`;ctx.lineWidth=5;ctx.stroke();
+      ctx.strokeStyle=`rgba(190,245,255,${(.75*f).toFixed(3)})`;ctx.lineWidth=1.2;ctx.stroke();ctx.globalCompositeOperation='source-over';ctx.lineWidth=1;}}
+  // echo columns + additive base sprites
+  const pts=S.sweep.filter(p=>p.distanceM!=null),rgb=srcRGB(),CH=2.4;
+  const proj=pts.map(p=>{const q=toXY(p);return {p,a:pr([q.x,q.y,0]),b:pr([q.x,q.y,CH])};}).filter(o=>o.a&&o.b).sort((p,q)=>q.a.depth-p.a.depth);
+  ctx.globalCompositeOperation='lighter';
+  for(const o of proj){const f=fog(o.a.depth),age=(now-(FX.born.get(o.p)??0))/1000,hot=RM.matches?0:Math.exp(-age/0.8);
+    const g=ctx.createLinearGradient(o.a.x,o.a.y,o.b.x,o.b.y);g.addColorStop(0,`rgba(${rgb},${(.7*f).toFixed(3)})`);g.addColorStop(1,`rgba(${rgb},0)`);
+    ctx.strokeStyle=g;ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(o.a.x,o.a.y);ctx.lineTo(o.b.x,o.b.y);ctx.stroke();
+    glowAt(o.a.x,o.a.y,(14+26*hot)*(0.6+0.4*f),rgb,(0.55+0.45*hot)*f);}
   ctx.lineWidth=1;
-  const o=pr([0,0,0]),t=pr([0,0,1.2]);if(o&&t){ctx.strokeStyle=C.direct;ctx.beginPath();ctx.moveTo(o.x,o.y);ctx.lineTo(t.x,t.y);ctx.stroke();ctx.fillStyle=C.direct;ctx.beginPath();ctx.arc(o.x,o.y,5,0,7);ctx.fill();}
-  if(S.heading!=null){const q=toXY({headingDeg:S.heading,distanceM:1});seg([0,0,0.05],[q.x,q.y,0.05]);}
-  if(!pts.length){ctx.fillStyle=C.dim;ctx.font='15px system-ui';ctx.fillText('No sweep points yet: run the synthetic sweep or a live sweep.',160,40);}
-  label3(`${S.sweepSource?S.sweepSource.toUpperCase():''} 3D room · ${pts.length} wall points${S.plan?` · ${S.plan.widthM.toFixed(1)} × ${S.plan.depthM.toFixed(1)} m`:''}`);}
-function drawMain(){if(S.view==='3d')draw3D();else if(S.view==='plan')drawPlan();else drawRadar();S.dirty=false;}
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{S.view=b.dataset.view;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));S.dirty=true;});
+  // particles: ambient dust + echo bursts (bounded)
+  const dt=Math.min(.05,(now-(FX.dustT||now))/1000);FX.dustT=now;
+  for(const d of FX.dust){if(!RM.matches){d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;if(Math.abs(d.x)>5)d.vx*=-1;if(Math.abs(d.y)>5)d.vy*=-1;if(d.z<0||d.z>3)d.vz*=-1;}
+    const p=pr([d.x,d.y,d.z]);if(p){ctx.fillStyle=`rgba(143,184,162,${(.35*fog(p.depth)).toFixed(3)})`;ctx.fillRect(p.x,p.y,1.4,1.4);}}
+  FX.bursts=FX.bursts.filter(b=>now-b.t<900);
+  for(const b of FX.bursts){const t=(now-b.t)/1000,p=pr([b.x+b.vx*t,b.y+b.vy*t,b.z+b.vz*t-0.6*t*t]);if(p)glowAt(p.x,p.y,8,rgb,(1-t/0.9)*fog(p.depth));}
+  ctx.globalCompositeOperation='source-over';
+  // phone + heading
+  const o=pr([0,0,0]),t=pr([0,0,1.2]);if(o&&t){ctx.strokeStyle=C.direct;ctx.beginPath();ctx.moveTo(o.x,o.y);ctx.lineTo(t.x,t.y);ctx.stroke();ctx.fillStyle=C.direct;ctx.fillRect(o.x-3,o.y-5,6,10);}
+  if(S.heading!=null){const q=toXY({headingDeg:S.heading,distanceM:1}),a=pr([0,0,.05]),b=pr([q.x,q.y,.05]);if(a&&b){ctx.strokeStyle=C.direct;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}}
+  if(!pts.length){ctx.fillStyle=C.dim;ctx.font='12px '+MONO;ctx.textAlign='center';ctx.fillText('NO ECHO COLUMNS YET — run Synthetic or a Live sweep',360,40);ctx.textAlign='left';}
+  label3(`${S.sweepSource?S.sweepSource.toUpperCase()+' · ':''}3D echo (approximate) · ${pts.length} columns${S.plan?` · ${S.plan.widthM.toFixed(1)} × ${S.plan.depthM.toFixed(1)} m`:''}`);}
+function drawMain(now){if(S.view==='3d')draw3D(now);else if(S.view==='plan')drawPlan();else drawRadar(now);S.dirty=false;}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{S.view=b.dataset.view;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));fxModeSweep();S.dirty=true;});
 // orbit / pinch
 const ptrs=new Map();let pinch0=null;
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});S.lastInteract=performance.now();});
 cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId)||S.view!=='3d')return;const p=ptrs.get(e.pointerId);
-  if(ptrs.size===1){S.cam.yaw+=(e.clientX-p.x)*0.01;S.cam.pitch=Math.max(0.05,Math.min(1.45,S.cam.pitch+(e.clientY-p.y)*0.008));}
+  if(ptrs.size===1){FX.vyaw=(e.clientX-p.x)*0.01;S.cam.yaw+=FX.vyaw;S.cam.pitch=Math.max(0.05,Math.min(1.45,S.cam.pitch+(e.clientY-p.y)*0.008));}
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptrs.size===2){const [a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch0)S.cam.dist=Math.max(4,Math.min(25,S.cam.dist*pinch0/d));pinch0=d;}
   S.lastInteract=performance.now();S.dirty=true;});
@@ -195,43 +414,43 @@ const up=e=>{ptrs.delete(e.pointerId);pinch0=null;};cv.addEventListener('pointer
 cv.addEventListener('wheel',e=>{if(S.view!=='3d')return;e.preventDefault();S.cam.dist=Math.max(4,Math.min(25,S.cam.dist*(1+e.deltaY*0.001)));S.lastInteract=performance.now();S.dirty=true;},{passive:false});
 
 // ---------------- profile + waterfall (unchanged behaviour) ----------------
-const pcv=$('profile'),pctx=pcv.getContext('2d');
-const wcv=$('waterfall'),wctx=wcv.getContext('2d');
+const pcv=$('profile'),pctx=pcv.getContext('2d');hidpi(pcv,pctx,720,220);
+const wcv=$('waterfall'),wctx=wcv.getContext('2d');hidpi(wcv,wctx,720,120);
 const waterfallRows=[];
 function drawWaterfall(){wctx.clearRect(0,0,720,120);
   waterfallRows.slice(-24).forEach((row,r)=>{row.points.forEach((pt,i)=>{
     const v=Math.min(1,Math.sqrt(pt.magnitude));
-    wctx.fillStyle=`rgba(56,189,248,${v.toFixed(3)})`;
+    wctx.fillStyle=`rgba(127,233,255,${v.toFixed(3)})`;
     wctx.fillRect(i/row.points.length*720,r*5,720/row.points.length+1,5);});});
-  wctx.fillStyle='#64748b';wctx.fillText('0 m',4,116);wctx.fillText('6 m',690,116);}
+  wctx.fillStyle='#5e8a73';wctx.fillText('0 m',4,116);wctx.fillText('6 m',690,116);}
 function drawProfile(p,label){
   $('profileLabel').textContent='— '+label+' · '+p.confidence+(p.confidentDistanceM!=null?` · wall ${p.confidentDistanceM.toFixed(2)} m`:' · no distance claimed')+' ('+p.reason+')';
   pctx.clearRect(0,0,720,220);
   const maxM=6,x=d=>40+d/maxM*660,y=v=>190-Math.min(1,v)*165;
-  pctx.strokeStyle='#1e293b';pctx.fillStyle='#64748b';
+  pctx.strokeStyle='#12241c';pctx.fillStyle='#5e8a73';
   for(let d=0;d<=6;d++){pctx.beginPath();pctx.moveTo(x(d),15);pctx.lineTo(x(d),190);pctx.stroke();pctx.fillText(d+' m',x(d)-8,208);}
-  pctx.strokeStyle='#38bdf8';pctx.lineWidth=2;pctx.beginPath();
+  pctx.strokeStyle='#7fe9ff';pctx.lineWidth=2;pctx.beginPath();
   p.points.forEach((pt,i)=>{const px=x(pt.distanceM),py=y(pt.magnitude);i?pctx.lineTo(px,py):pctx.moveTo(px,py);});
   pctx.stroke();pctx.lineWidth=1;
-  pctx.fillStyle='#facc15';pctx.fillRect(x(0)-2,y(1),4,190-y(1));pctx.fillText('direct',x(0)-14,14);
-  p.peaks.forEach(pk=>{pctx.strokeStyle=p.confidence==='confident'?'#4ade80':'#f87171';
+  pctx.fillStyle='#ffc069';pctx.fillRect(x(0)-2,y(1),4,190-y(1));pctx.fillText('direct',x(0)-14,14);
+  p.peaks.forEach(pk=>{pctx.strokeStyle=p.confidence==='confident'?'#39ff88':'#ff7b72';
     pctx.beginPath();pctx.moveTo(x(pk.distanceM),y(pk.magnitude));pctx.lineTo(x(pk.distanceM),190);pctx.stroke();
     pctx.fillStyle=pctx.strokeStyle;pctx.fillText(pk.distanceM.toFixed(2)+' m',x(pk.distanceM)-16,y(pk.magnitude)-6);});
   waterfallRows.push(p);drawWaterfall();}
 
 // ---------------- spectrogram ----------------
-const scv=$('spec'),sctx=scv.getContext('2d');
+const scv=$('spec'),sctx=scv.getContext('2d');hidpi(scv,sctx,720,190);
 function drawSpectrogram(seg,sr,directLag,echoM,tag,tempC=20){
   const W=720,H=190,L=40,B=20,maxHz=12000,spanSec=0.09;
   const t0=Math.max(0,Math.round(directLag-0.005*sr)), n=Math.min(seg.length-t0,Math.round(spanSec*sr)+256);
   const FS=128,HOP=24,sg=spectrogram(seg.subarray?seg.subarray(t0,t0+n):seg.slice(t0,t0+n),{sampleRate:sr,fftSize:FS,hop:HOP});
-  sctx.fillStyle='#0f172a';sctx.fillRect(0,0,W,H);
+  sctx.fillStyle='#030806';sctx.fillRect(0,0,W,H);
   const nb=Math.floor(maxHz/sg.binHz);let mx=1e-12;for(const f of sg.frames)for(let i=0;i<nb;i++)mx=Math.max(mx,f[i]);
   const fw=(W-L)/sg.frames.length,bh=(H-B)/nb,ftx=fi=>L+fi*fw+(FS/2/HOP)*fw-fw/2;
   sg.frames.forEach((f,fi)=>{for(let i=0;i<nb;i++){const db=20*Math.log10(f[i]/mx+1e-9),v=Math.max(0,1+db/45);if(v<0.05)continue;
-    sctx.fillStyle=`rgba(56,189,248,${(v*v).toFixed(3)})`;sctx.fillRect(ftx(fi),H-B-(i+0.5)*bh,fw+0.6,bh+0.6);}});
+    sctx.fillStyle=`rgba(127,233,255,${(v*v).toFixed(3)})`;sctx.fillRect(ftx(fi),H-B-(i+0.5)*bh,fw+0.6,bh+0.6);}});
   const tx=t=>L+(t*sr/HOP)*fw, fy=hz=>H-B-hz/sg.binHz*bh, dOff=(directLag-t0)/sr;
-  sctx.fillStyle='#64748b';sctx.font='11px system-ui';
+  sctx.fillStyle='#5e8a73';sctx.font='11px '+MONO;
   for(const hz of [4000,8000,12000])sctx.fillText((hz/1000)+'k',4,fy(hz)+4);
   for(let ms=0;ms<=80;ms+=20)sctx.fillText(ms+' ms',tx(dOff+ms/1000)-10,H-5);
   const line=(delay,col,text)=>{sctx.strokeStyle=col;sctx.setLineDash([5,4]);sctx.lineWidth=1.5;sctx.beginPath();
@@ -243,18 +462,18 @@ function drawSpectrogram(seg,sr,directLag,echoM,tag,tempC=20){
   $('specLabel').textContent='— '+tag;}
 
 // ---------------- moving-target graph ----------------
-const tcv=$('track'),tctx=tcv.getContext('2d');
+const tcv=$('track'),tctx=tcv.getContext('2d');hidpi(tcv,tctx,720,150);
 const KT={trk:createTracker(),gest:createGestureClassifier(),hist:[],lastGesture:null};
 function resetKT(){KT.trk=createTracker();KT.gest=createGestureClassifier();KT.hist=[];KT.lastGesture=null;}
 function ktStep(t,dets){const st=KT.trk.step(t,dets);const g=KT.gest(t,st);if(g.gesture)KT.lastGesture={t,g:g.gesture};KT.hist.push({t,...st,gstatus:g.status});if(KT.hist.length>400)KT.hist.shift();return st;}
-function drawTrack(){const W=720,H=150,L=36,maxM=5;tctx.clearRect(0,0,W,H);const s=S.track,h=KT.hist;
+function drawTrack(){hudTrack(KT.hist.at(-1));const W=720,H=150,L=36,maxM=5;tctx.clearRect(0,0,W,H);const s=S.track,h=KT.hist;
   const tEnd=Math.max(s.length?s[s.length-1].t:0,h.length?h[h.length-1].t:0),span=S.trackSource==='sim'?Math.max(2,tEnd):8,t0=tEnd-span;
   const x=t=>L+(t-t0)/span*(W-L-10),y=d=>H-18-Math.min(maxM,Math.max(0,d))/maxM*(H-30);
-  tctx.strokeStyle=C.line;tctx.fillStyle=C.dim;tctx.font='11px system-ui';
+  tctx.strokeStyle=C.line;tctx.fillStyle=C.dim;tctx.font='11px '+MONO;
   for(let d=0;d<=maxM;d++){tctx.beginPath();tctx.moveTo(L,y(d));tctx.lineTo(W,y(d));tctx.stroke();tctx.fillText(d+' m',4,y(d)+4);}
   tctx.fillText(`last ${span.toFixed(0)} s`,W-60,H-4);
   const col=S.trackSource==='live'?C.ok:C.sim, vis=h.filter(p=>p.t>=t0&&p.range!=null);
-  if(vis.length){tctx.fillStyle=S.trackSource==='live'?'rgba(74,222,128,.18)':'rgba(167,139,250,.2)';tctx.beginPath();
+  if(vis.length){tctx.fillStyle=S.trackSource==='live'?'rgba(57,255,136,.18)':'rgba(185,163,255,.2)';tctx.beginPath();
     vis.forEach((p,i)=>{const X=x(p.t),Y=y(p.range+2*p.sigmaRange);i?tctx.lineTo(X,Y):tctx.moveTo(X,Y);});
     [...vis].reverse().forEach(p=>tctx.lineTo(x(p.t),y(p.range-2*p.sigmaRange)));tctx.closePath();tctx.fill();
     tctx.strokeStyle=col;tctx.lineWidth=2;tctx.beginPath();let pen=false;
@@ -272,8 +491,8 @@ function sizeBat(){const dpr=Math.min(2,devicePixelRatio||1);bcv.width=innerWidt
 addEventListener('resize',()=>{if(S.bat.open)sizeBat();});
 function batFire(wallsM,source,heading){S.bat.emitAt=performance.now();S.bat.walls=wallsM.slice(0,3);S.bat.source=source;S.bat.heading=heading;}
 function drawBat(now){const W=bcv.width,H=bcv.height,u=W/innerWidth;bctx.fillStyle='#000';bctx.fillRect(0,0,W,H);
-  const ox=W/2,oy=H*0.58,maxM=4.5,sc=Math.min(H*0.5,W*0.47)/maxM,G='74,222,128';
-  bctx.lineWidth=1*u;bctx.font=`${11*u}px ui-monospace,monospace`;
+  const ox=W/2,oy=H*0.58,maxM=4.5,sc=Math.min(H*0.5,W*0.47)/maxM,G='57,255,136';
+  bctx.lineWidth=1*u;bctx.font=`${11*u}px ${MONO}`;
   for(let m=1;m<=maxM;m++){bctx.strokeStyle=`rgba(${G},.12)`;bctx.beginPath();bctx.arc(ox,oy,m*sc,0,2*Math.PI);bctx.stroke();bctx.fillStyle=`rgba(${G},.35)`;bctx.fillText(m+'m',ox+4*u,oy-m*sc+12*u);}
   for(let a=0;a<360;a+=30){const r=a*Math.PI/180;bctx.strokeStyle=`rgba(${G},.08)`;bctx.beginPath();bctx.moveTo(ox,oy);bctx.lineTo(ox+Math.sin(r)*maxM*sc,oy-Math.cos(r)*maxM*sc);bctx.stroke();}
   // bat memory: accumulated sweep points relative to current heading
@@ -285,10 +504,10 @@ function drawBat(now){const W=bcv.width,H=bcv.height,u=W/innerWidth;bctx.fillSty
   for(const w of st.walls){const r=w.distanceM*sc,since=t-w.hitSec;
     if(w.phase!=='outgoing'){const flash=Math.max(.35,1-since*SLOWMO*1.2);bctx.strokeStyle=`rgba(${G},${flash.toFixed(2)})`;bctx.lineWidth=(3+5*flash)*u;
       bctx.shadowColor=`rgba(${G},1)`;bctx.shadowBlur=18*flash*u;bctx.beginPath();bctx.arc(ox,oy,r,-Math.PI/2-0.6,-Math.PI/2+0.6);bctx.stroke();bctx.shadowBlur=0;}
-    if(w.phase==='returning'){bctx.strokeStyle=`rgba(${G},.6)`;bctx.lineWidth=1.5*u;bctx.beginPath();bctx.arc(ox,oy-r,w.returnRadiusM>=0?(w.distanceM-w.returnRadiusM)*sc:0,0.15*Math.PI,0.85*Math.PI);bctx.stroke();}
-    if(w.phase==='heard'){bctx.fillStyle=`rgb(${G})`;bctx.font=`600 ${20*u}px ui-monospace,monospace`;bctx.fillText(w.distanceM.toFixed(2)+' m',ox+r*Math.sin(0.62)+6*u,oy-r*Math.cos(0.62));}}
+    if(w.phase==='returning'){bctx.strokeStyle=`rgba(${G},.6)`;bctx.lineWidth=1.5*u;bctx.beginPath();bctx.arc(ox,oy-r,Math.max(0,w.returnRadiusM>=0?(w.distanceM-w.returnRadiusM)*sc:0),0.15*Math.PI,0.85*Math.PI);bctx.stroke();}
+    if(w.phase==='heard'){bctx.fillStyle=`rgb(${G})`;bctx.font=`600 ${20*u}px ${MONO}`;bctx.fillText(w.distanceM.toFixed(2)+' m',ox+r*Math.sin(0.62)+6*u,oy-r*Math.cos(0.62));}}
   bctx.fillStyle=`rgb(${G})`;bctx.beginPath();bctx.roundRect?bctx.roundRect(ox-9*u,oy-16*u,18*u,32*u,4*u):bctx.rect(ox-9*u,oy-16*u,18*u,32*u);bctx.fill();
-  bctx.font=`${12*u}px ui-monospace,monospace`;bctx.fillStyle=`rgba(${G},.7)`;
+  bctx.font=`${12*u}px ${MONO}`;bctx.fillStyle=`rgba(${G},.7)`;
   bctx.fillText(`slow-motion ×${SLOWMO} · c = ${st.c.toFixed(0)} m/s · ring = wavefront`,12*u,H-30*u);bctx.fillText('arcs = echo ranges (sonar gives range; bearing = gyro)',12*u,H-14*u);
   $('batLabel').textContent=`BAT-VISION · ${S.bat.source==='live'?'LIVE':S.bat.source==='sim'?'SYNTHETIC replay':'waiting for chirp'}${hd!=null?` · heading ${hd.toFixed(0)}°`:''}`;}
 let simReplay=null;
@@ -303,9 +522,12 @@ $('batClose').onclick=()=>{S.bat.open=false;$('bat').style.display='none';clearT
 
 // ---------------- render loop ----------------
 function frame(now){
-  if(S.view==='3d'&&now-S.lastInteract>2500){S.cam.yaw+=0.004;S.dirty=true;}
-  if(S.dirty)drawMain();
-  if(S.bat.open)drawBat(now);
+  if(now-(HUD.railT||0)>250){HUD.railT=now;$('railHdg').textContent=S.heading!=null?String(Math.round(((S.heading%360)+360)%360)).padStart(3,'0')+'°':'---°';if(HUD.sr)$('railSr').textContent=(HUD.sr/1000).toFixed(1)+' kHz';}
+  trackArrivals(now);
+  if(S.view==='3d'){if(!ptrs.size&&Math.abs(FX.vyaw)>1e-4){S.cam.yaw+=FX.vyaw;FX.vyaw*=0.92;}
+    else if(!RM.matches&&now-S.lastInteract>2500)S.cam.yaw+=0.0025;}
+  if(S.view!=='plan')S.dirty=true;
+  try{if(S.dirty)drawMain(now);if(S.bat.open)drawBat(now);}catch(e){console.warn('draw',e);}
   requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 
@@ -376,10 +598,10 @@ $('arBtn').onclick=async()=>{$('ar').style.display='block';$('arSub').textConten
 $('arClose').onclick=()=>{$('ar').style.display='none';if(arStream){arStream.getTracks().forEach(t=>t.stop());arStream=null;}$('arVideo').srcObject=null;};
 
 // ---------------- CFAR panel ----------------
-const fcv=$('cfar'),fctx=fcv.getContext('2d');
-function drawCfar(res,label){const W=720,H=200,L=40,B=20,maxM=6,dbMin=-80;fctx.clearRect(0,0,W,H);
+const fcv=$('cfar'),fctx=fcv.getContext('2d');hidpi(fcv,fctx,720,200);
+function drawCfar(res,label){hudCfar(res);const W=720,H=200,L=40,B=20,maxM=6,dbMin=-80;fctx.clearRect(0,0,W,H);
   const x=d=>L+d/maxM*(W-L-10),y=db=>H-B-(Math.max(dbMin,Math.min(0,db))-dbMin)/-dbMin*(H-B-12);
-  fctx.strokeStyle=C.line;fctx.fillStyle=C.dim;fctx.font='11px system-ui';
+  fctx.strokeStyle=C.line;fctx.fillStyle=C.dim;fctx.font='11px '+MONO;
   for(let d=0;d<=maxM;d++){fctx.beginPath();fctx.moveTo(x(d),10);fctx.lineTo(x(d),H-B);fctx.stroke();fctx.fillText(d+' m',x(d)-8,H-5);}
   for(const db of [0,-20,-40,-60,-80])fctx.fillText(db+' dB',2,y(db)+4);
   const line=(key,col,dash)=>{fctx.strokeStyle=col;fctx.setLineDash(dash||[]);fctx.lineWidth=1.6;fctx.beginPath();let pen=false;
@@ -410,7 +632,7 @@ async function startLive({tx=true,mode='sweep'}={}){
       gyro=(await DeviceOrientationEvent.requestPermission())==='granted'?'ok':'denied';}else if(window.DeviceOrientationEvent)gyro='ok';}catch{gyro='denied';}
   if(gyro==='ok'){addEventListener('deviceorientationabsolute',onOrient);addEventListener('deviceorientation',onOrient);}
   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-  await ac.resume();const sr=ac.sampleRate,ref=mode==='bisRx'?Object.assign(codedWaveform({type:'zc',sampleRate:sr}),{__coded:true}):makeRef(sr);
+  await ac.resume();HUD.sr=ac.sampleRate;const sr=ac.sampleRate,ref=mode==='bisRx'?Object.assign(codedWaveform({type:'zc',sampleRate:sr}),{__coded:true}):makeRef(sr);
   try{const st=stream.getAudioTracks()[0].getSettings();$('micSettings').textContent=`mic reported: echoCancellation=${st.echoCancellation} · noiseSuppression=${st.noiseSuppression} · autoGainControl=${st.autoGainControl} · ${st.sampleRate||sr} Hz · waveform ${mode==='bisRx'?'Zadoff-Chu (bistatic receive)':$('wave').value} (audible 4–10 kHz)`;}catch{}
   const buf=ac.createBuffer(1,Math.round(sr*PERIOD),sr);buf.getChannelData(0).set(ref);
   const player=ac.createBufferSource();player.buffer=buf;player.loop=true;player.connect(ac.destination);
@@ -471,7 +693,7 @@ $('bisTx').onclick=()=>{if(bisTx){bisTx.close();bisTx=null;$('bisTx').textConten
 $('bisRx').onclick=async()=>{if(Live.running){stopLive();return;}try{await startLive({tx:false,mode:'bisRx'});$('bisRx').textContent='Stop receiving';}catch(err){$('labOut').textContent='Receive unavailable: '+err.message;}};
 if(location.hash==='#bistatic')setTimeout(()=>$('bisRx').scrollIntoView(),300);
 $('ar').addEventListener('click',e=>{if(e.target.id==='arClose'||!arStream)return;const d=$('arDist').textContent,pin=document.createElement('div');
-  pin.textContent='📍 '+d;pin.style.cssText=`position:absolute;left:${e.clientX}px;top:${e.clientY}px;transform:translate(-50%,-100%);color:#fff;font:700 1.1rem system-ui;text-shadow:0 1px 6px #000;pointer-events:none`;$('ar').appendChild(pin);});
+  pin.textContent='📍 '+d;pin.style.cssText=`position:absolute;left:${e.clientX}px;top:${e.clientY}px;transform:translate(-50%,-100%);color:#fff;font:700 1.1rem ui-monospace,Menlo,monospace;text-shadow:0 0 8px #39ff88;pointer-events:none`;$('ar').appendChild(pin);});
 $('liveSweep').onclick=async()=>{if(Live.running){stopLive();return;}
   try{await startLive();}catch(err){out.textContent='Live sweep unavailable: '+err.message+'. The synthetic sweep still runs the full detector.';}};
 
@@ -489,6 +711,7 @@ $('live').onclick=async()=>{
   try{
     const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     const ac=new AudioContext();await ac.resume();
+    HUD.sr=ac.sampleRate;
     const sr=ac.sampleRate, ref=chirp({sampleRate:sr});
     // 5 chirps spaced 350 ms in one buffer; each 350 ms recorded segment is
     // auto-calibrated on its own direct peak, first echo peak per segment,
@@ -516,7 +739,7 @@ $('live').onclick=async()=>{
         const report=preflightReport({reads,tapeM:Number.isFinite(tapeVal)?tapeVal:null,directMs,tempC:temp});
         lastReport=report.text;
         const copyBtn=$('copyReport');
-        copyBtn.disabled=false;copyBtn.textContent='Copy preflight report ('+report.verdict.toUpperCase()+')';
+        copyBtn.disabled=false;copyBtn.textContent='Copy preflight report ('+report.verdict.toUpperCase()+')';hudVerdict(report.verdict);
         profiles.forEach((p,k)=>{if(k<profiles.length-1){waterfallRows.push(p);}});
         drawProfile(profiles[profiles.length-1],'LIVE chirp 5/5 (rows above: all 5)');
         try{drawSpectrogram(lastSeg,sr,lastDirect,profiles[profiles.length-1].confidentDistanceM,'LIVE chirp 5/5',temp);drawCfar(cfarRange(lastSeg,ref,{sampleRate:sr,tempC:temp,directLag:lastDirect}),'LIVE preflight chirp 5/5');}catch{}

@@ -11,14 +11,14 @@ import { slowTimePhase, detectPeriodicMotion } from './micromotion.mjs';
 import { runSyntheticSlam } from './slam.mjs';
 import { twoWayDistance, clockRatio, excessPathM, bistaticEllipse } from './bistatic.mjs';
 
-const COL = { accent: '#38bdf8', ok: '#4ade80', warn: '#f87171', direct: '#facc15', dim: '#64748b', line: '#1e293b', text: '#e8ecf8', syn: '#a78bfa' };
+const COL = { accent: '#7fe9ff', ok: '#39ff88', warn: '#ff7b72', direct: '#ffc069', dim: '#5e8a73', line: '#12241c', text: '#eafff2', syn: '#b9a3ff' };
 export function plot(ctx, box, series, { xmin, xmax, ymin, ymax, title = '', xlab = '', ylab = '' } = {}) {
   const { x, y, w, h } = box, X = v => x + 34 + (v - xmin) / (xmax - xmin) * (w - 44), Y = v => y + h - 16 - (v - ymin) / (ymax - ymin) * (h - 30);
   ctx.strokeStyle = COL.line; ctx.strokeRect(x + 34, y + 14, w - 44, h - 30);
-  ctx.fillStyle = COL.dim; ctx.font = '10px system-ui';
+  ctx.fillStyle = COL.dim; ctx.font = '10px ui-monospace, Menlo, monospace';
   ctx.fillText(String(+ymax.toFixed(2)), x + 2, y + 20); ctx.fillText(String(+ymin.toFixed(2)), x + 2, y + h - 16);
   ctx.fillText(String(+xmin.toFixed(2)), x + 34, y + h - 3); ctx.fillText(String(+xmax.toFixed(2)) + ' ' + xlab, x + w - 70, y + h - 3);
-  ctx.fillStyle = COL.text; ctx.font = '600 11px system-ui'; ctx.fillText(title, x + 38, y + 11);
+  ctx.fillStyle = COL.text; ctx.font = '600 11px ui-monospace, Menlo, monospace'; ctx.fillText(title, x + 38, y + 11);
   for (const s of series) {
     ctx.strokeStyle = ctx.fillStyle = s.color; ctx.lineWidth = s.width || 1.5; ctx.setLineDash(s.dash || []);
     if (s.band) { ctx.globalAlpha = 0.18; ctx.beginPath(); s.band.forEach(([a, lo], i) => i ? ctx.lineTo(X(a), Y(lo)) : ctx.moveTo(X(a), Y(lo)));
@@ -27,11 +27,11 @@ export function plot(ctx, box, series, { xmin, xmax, ymin, ymax, title = '', xla
     ctx.beginPath(); let pen = false;
     for (const [a, b] of s.pts) { if (b == null || !Number.isFinite(b)) { pen = false; continue; } const yy = Y(Math.max(ymin, Math.min(ymax, b))); pen ? ctx.lineTo(X(a), yy) : ctx.moveTo(X(a), yy); pen = true; }
     ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
-    if (s.label) { ctx.font = '10px system-ui'; ctx.fillText(s.label, X(s.pts.at(-1)[0]) - 60, Y(s.pts.at(-1)[1]) - 4); }
+    if (s.label) { ctx.font = '10px ui-monospace, Menlo, monospace'; ctx.fillText(s.label, X(s.pts.at(-1)[0]) - 60, Y(s.pts.at(-1)[1]) - 4); }
   }
   return { X, Y };
 }
-const tag = (ctx, text, kind = 'SYNTHETIC') => { ctx.fillStyle = kind === 'LIVE' ? COL.ok : kind === 'RECORDED' ? COL.direct : COL.syn; ctx.font = '700 11px system-ui'; ctx.fillText(kind + ' · ' + text, 8, ctx.canvas.height - 6); };
+const tag = (ctx, text, kind = 'SYNTHETIC') => { ctx.fillStyle = kind === 'LIVE' ? COL.ok : kind === 'RECORDED' ? COL.direct : COL.syn; ctx.font = '700 11px ui-monospace, Menlo, monospace'; ctx.fillText(kind + ' · ' + text, 8, ctx.canvas.height - 6); };
 
 export function initLab({ $, getLiveRecording }) {
   const cv = $('lab'), ctx = cv.getContext('2d'), out = $('labOut');
@@ -53,9 +53,9 @@ export function initLab({ $, getLiveRecording }) {
       { xmin: 0, xmax: 6, ymin: -80, ymax: 0, title: '2 · last frame: echo power dB (blue) + CFAR threshold (yellow), detections (green)', xlab: 'm' });
     // 3: CFAR heat over time
     const y0 = 172, hh = 70, cw = (W - 44) / fr.length;
-    ctx.fillStyle = COL.text; ctx.font = '600 11px system-ui'; ctx.fillText('3 · power above CFAR threshold, every frame (bright = detection)', 38, y0 + 10);
+    ctx.fillStyle = COL.text; ctx.font = '600 11px ui-monospace, Menlo, monospace'; ctx.fillText('3 · power above CFAR threshold, every frame (bright = detection)', 38, y0 + 10);
     fr.forEach((f, k) => f.view.forEach(v => { if (v[0] > maxR || v[2] == null) return; const m = v[1] - v[2];
-      const a = Math.max(0, Math.min(1, (m + 6) / 10)); if (a < 0.05) return; ctx.fillStyle = m > 0 ? `rgba(74,222,128,${Math.max(0.6, a)})` : `rgba(56,189,248,${a * 0.5})`;
+      const a = Math.max(0, Math.min(1, (m + 6) / 10)); if (a < 0.05) return; ctx.fillStyle = m > 0 ? `rgba(57,255,136,${Math.max(0.6, a)})` : `rgba(127,233,255,${a * 0.5})`;
       ctx.fillRect(34 + k * cw, y0 + 14 + (1 - v[0] / maxR) * (hh - 16), cw + 0.5, 3); }));
     const tr = run.track, band = tr.filter(t => t.range != null).map(t => [t.t, t.range - 2 * t.sigma, t.range + 2 * t.sigma]);
     plot(ctx, { x: 0, y: 244, w: W, h: 84 }, [
@@ -115,7 +115,7 @@ export function initLab({ $, getLiveRecording }) {
       { xmin: 1.85, xmax: 2.17, ymin: -40, ymax: -5, title: `Two reflectors 2.00 m + 2.02 m (2 cm apart, below ΔR = c/2B ≈ ${(rangeResolutionM() * 100).toFixed(1)} cm)`, xlab: 'm' });
     ctx.lineWidth = 2;
     for (const [d, col, lab, yy] of [[2.0, COL.dim, 'truth', 40], [2.02, COL.dim, 'truth', 40], ...naive.map(e => [e.distanceM, COL.warn, 'naive peak', 60]), ...nls.components.map(k => [k.distanceM, COL.ok, 'NLS K=2', 80]), [k1.components[0].distanceM, COL.direct, 'forced K=1', 100]]) {
-      ctx.strokeStyle = ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(p.X(d), yy); ctx.lineTo(p.X(d), 300); ctx.stroke(); ctx.font = '10px system-ui'; ctx.fillText(lab, p.X(d) + 3, yy);
+      ctx.strokeStyle = ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(p.X(d), yy); ctx.lineTo(p.X(d), 300); ctx.stroke(); ctx.font = '10px ui-monospace, Menlo, monospace'; ctx.fillText(lab, p.X(d) + 3, yy);
     }
     ctx.lineWidth = 1; tag(ctx, 'exact fractional delays, noise 0.001 (high SNR)');
     out.textContent = `SYNTHETIC, high SNR. Naive peak-picking: ${naive.length} peak (${naive.map(e => e.distanceM.toFixed(3)).join(', ')} m), merged.\nNLS super-resolution: order ${nls.order}, ${nls.components.map(k => k.distanceM.toFixed(4)).join(' & ')} m (truth 2.0000 & 2.0200).\nFailure cases (tested): forced K=1 -> ${k1.components[0].distanceM.toFixed(4)} m, biased between the two; a near-cancelling coherent pair is flagged ill-conditioned. Note 15–20 cm pairs need no super-resolution: ΔR ≈ ${(rangeResolutionM() * 100).toFixed(1)} cm.`;
@@ -141,10 +141,10 @@ export function initLab({ $, getLiveRecording }) {
     setTimeout(() => {
       const b = materialBenchmark(chirp({}), { train: 20, test: 20 });
       clear(); const cell = 62, x0 = 170, y0 = 40;
-      ctx.font = '600 12px system-ui'; ctx.fillStyle = COL.text; ctx.fillText('Confusion matrix, held-out seeds (rows = truth, cols = predicted)', 8, 18);
-      MATERIALS.forEach((m, i) => { ctx.fillStyle = COL.dim; ctx.font = '11px system-ui'; ctx.fillText(m, 8, y0 + i * cell + cell / 2 + 4); ctx.fillText(m, x0 + i * cell + 4, y0 - 6);
-        MATERIALS.forEach((p, j) => { const v = b.confusion[m][p]; ctx.fillStyle = i === j ? `rgba(74,222,128,${0.15 + 0.8 * v / b.n * 4})` : v ? `rgba(248,113,113,${0.3 + v / 10})` : '#0f172a';
-          ctx.fillRect(x0 + j * cell, y0 + i * cell, cell - 3, cell - 3); ctx.fillStyle = COL.text; ctx.font = '600 14px system-ui'; ctx.fillText(String(v), x0 + j * cell + 22, y0 + i * cell + 36); }); });
+      ctx.font = '600 12px ui-monospace, Menlo, monospace'; ctx.fillStyle = COL.text; ctx.fillText('Confusion matrix, held-out seeds (rows = truth, cols = predicted)', 8, 18);
+      MATERIALS.forEach((m, i) => { ctx.fillStyle = COL.dim; ctx.font = '11px ui-monospace, Menlo, monospace'; ctx.fillText(m, 8, y0 + i * cell + cell / 2 + 4); ctx.fillText(m, x0 + i * cell + 4, y0 - 6);
+        MATERIALS.forEach((p, j) => { const v = b.confusion[m][p]; ctx.fillStyle = i === j ? `rgba(57,255,136,${0.15 + 0.8 * v / b.n * 4})` : v ? `rgba(248,113,113,${0.3 + v / 10})` : '#030806';
+          ctx.fillRect(x0 + j * cell, y0 + i * cell, cell - 3, cell - 3); ctx.fillStyle = COL.text; ctx.font = '600 14px ui-monospace, Menlo, monospace'; ctx.fillText(String(v), x0 + j * cell + 22, y0 + i * cell + 36); }); });
       tag(ctx, 'EXPERIMENTAL · 3 features: band tilt, level, tail');
       out.textContent = `SYNTHETIC, EXPERIMENTAL. Held-out accuracy ${(b.accuracy * 100).toFixed(0)}% on ${b.n} synthetic echoes. These signatures are separable by construction (hard = flat, glass = flat + ringing tail, soft = low-passed, opening = no specular echo).\nLive: UNCALIBRATED. Real materials have not been measured; the page shows a guess with confidence, never a fact.`;
     }, 20);
@@ -157,7 +157,7 @@ export function initLab({ $, getLiveRecording }) {
   };
   function drawEdc(d, kind, note) {
     clear();
-    if (!d.edc.length) { ctx.fillStyle = COL.warn; ctx.font = '14px system-ui'; ctx.fillText('RT60 fit failed: ' + d.status, 20, 40); tag(ctx, note, kind); out.textContent = `${kind}: RT60 fit failure (${d.status}). No volume estimate.`; return; }
+    if (!d.edc.length) { ctx.fillStyle = COL.warn; ctx.font = '14px ui-monospace, Menlo, monospace'; ctx.fillText('RT60 fit failed: ' + d.status, 20, 40); tag(ctx, note, kind); out.textContent = `${kind}: RT60 fit failure (${d.status}). No volume estimate.`; return; }
     const tmax = d.edc.at(-1)[0];
     const p = plot(ctx, { x: 0, y: 0, w: cv.width, h: 320 }, [{ pts: d.edc, color: COL.accent, width: 2 },
       ...(d.rt60 ? [{ pts: [[d.fitStartSec, -5], [d.fitEndSec, -25]], color: COL.direct, width: 3 }] : [])],
@@ -186,7 +186,7 @@ export function initLab({ $, getLiveRecording }) {
     ctx.strokeStyle = COL.accent; ctx.lineWidth = 2; ctx.beginPath(); poly.forEach((p, i) => i ? ctx.lineTo(...P(p)) : ctx.moveTo(...P(p))); ctx.closePath(); ctx.stroke();
     ctx.lineWidth = 1.5; ctx.strokeStyle = COL.dim; ctx.setLineDash([5, 4]); ctx.beginPath(); r.est.forEach((e, i) => i ? ctx.lineTo(...P({ x: e.truthX, y: e.truthY })) : ctx.moveTo(...P({ x: e.truthX, y: e.truthY }))); ctx.stroke(); ctx.setLineDash([]);
     ctx.strokeStyle = COL.ok; ctx.beginPath(); r.est.forEach((e, i) => i ? ctx.lineTo(...P(e)) : ctx.moveTo(...P(e))); ctx.stroke(); ctx.lineWidth = 1;
-    ctx.fillStyle = COL.text; ctx.font = '600 11px system-ui'; ctx.fillText('Map: rectangle from first rotation (blue) · truth path (grey dashed) · particle-filter estimate (green)', 8, 14);
+    ctx.fillStyle = COL.text; ctx.font = '600 11px ui-monospace, Menlo, monospace'; ctx.fillText('Map: rectangle from first rotation (blue) · truth path (grey dashed) · particle-filter estimate (green)', 8, 14);
     tag(ctx, 'gyro drift 0.06°/step, 5% clutter, out-and-back path');
     out.textContent = `SYNTHETIC acoustic SLAM-lite. Mean trajectory error ${(r.meanErrorM * 100).toFixed(0)} cm (final ${(r.finalErrorM * 100).toFixed(0)} cm) vs ${(r.deadReckoningMeanErrorM * 100).toFixed(0)} cm with no position estimate. Gyro-bias error ${r.biasErrorDeg.toFixed(1)}°.\nLoop closure on return measured ${r.loopClosure.offsetDeg.toFixed(1)}° of heading drift (truth ≈ ${r.loopClosureTruthDeg.toFixed(1)}°). Live mode: approximate (rectangle-room assumption, non-directional speaker).`;
   };
@@ -200,7 +200,7 @@ export function initLab({ $, getLiveRecording }) {
     ctx.strokeStyle = COL.ok; ctx.beginPath(); ctx.ellipse(...P(D / 2, 0), el.semiMajorM * sc, el.semiMinorM * sc, 0, Math.PI, 2 * Math.PI); ctx.stroke();
     ctx.strokeStyle = COL.accent; ctx.beginPath(); ctx.moveTo(...P(0, 0)); ctx.lineTo(...P(D / 2, h)); ctx.lineTo(...P(D, 0)); ctx.stroke();
     for (const [x, l] of [[0, 'A (transmit)'], [D, 'B (record)']]) { ctx.fillStyle = COL.direct; ctx.fillRect(P(x, 0)[0] - 5, P(x, 0)[1] - 8, 10, 16); ctx.fillText(l, P(x, 0)[0] - 20, P(x, 0)[1] + 22); }
-    ctx.fillStyle = COL.text; ctx.font = '600 11px system-ui'; ctx.fillText('Bistatic: echo path A→wall→B lies on an ellipse with foci A, B (green)', 8, 14);
+    ctx.fillStyle = COL.text; ctx.font = '600 11px ui-monospace, Menlo, monospace'; ctx.fillText('Bistatic: echo path A→wall→B lies on an ellipse with foci A, B (green)', 8, 14);
     tag(ctx, 'clock offset 123 ms, 120 ppm sample-rate drift');
     out.textContent = `SYNTHETIC bistatic. Phone-to-phone distance by two-way timing: ${Draw.toFixed(3)} m raw, ${Dfix.toFixed(3)} m after drift correction from the beacon (${((ratio - 1) * 1e6).toFixed(0)} ppm measured; truth 1.500 m). Clock offset (123 ms) cancels exactly.\nExcess path at B (clock-free): ${ex.toFixed(3)} m -> ellipse semi-minor ${el.semiMinorM.toFixed(3)} m = wall distance if the wall is parallel to the baseline (truth 2.000 m).\nLive: one phone opens Lab → "Bistatic transmit", the other "Bistatic receive"; see README for the two-way protocol.`;
   };
