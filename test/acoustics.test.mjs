@@ -50,3 +50,23 @@ test('RT60 refuses pure noise; Sabine volume range is ordered and grows with RT6
   assert.ok(Math.abs(a.minM3 - (6 * 0.1 * 0.4 / 0.161) ** 3) < 0.1);
   assert.equal(sabineVolumeRange(null), null);
 });
+
+import { rt60Detail, materialBenchmark, classifyMaterial, materialFeatures, synthMaterialEcho } from '../src/acoustics.mjs';
+test('RT60 detail: ok status with EDC + fit interval; explicit failure states', () => {
+  const { rec, ref, lag } = reverb(0.4);
+  const d = rt60Detail(rec, ref, { sampleRate: sr, directLag: lag });
+  assert.equal(d.status, 'ok'); assert.ok(d.edc.length > 50 && d.fitEndSec > d.fitStartSec);
+  const ref2 = chirp({ sampleRate: sr }), r = rng(7), noise = new Float64Array(0.4 * sr).map(() => r() * 0.05);
+  assert.equal(rt60Detail(noise, ref2, { sampleRate: sr, directLag: 240 }).status, 'no-impulse');
+  const short = new Float64Array(240 + ref2.length + 2000); short.set(ref2, 240);
+  assert.equal(rt60Detail(short, ref2, { sampleRate: sr, directLag: 240 }).status, 'window-too-short');
+});
+test('material classifier: held-out synthetic accuracy + confusion matrix; never asserts without confidence', () => {
+  const ref = chirp({ sampleRate: sr }), b = materialBenchmark(ref, { train: 20, test: 20 });
+  assert.ok(b.accuracy >= 0.8, JSON.stringify({ acc: b.accuracy, cm: b.confusion }));
+  for (const m of Object.keys(b.confusion)) assert.equal(Object.values(b.confusion[m]).reduce((a, c) => a + c, 0), 20);
+  const e = synthMaterialEcho('soft', { seed: 4242, distanceM: 1.7, reference: ref });
+  const c = classifyMaterial(materialFeatures(e.received, ref, { directLag: e.directLag, echoDistanceM: 1.7 }), b.model);
+  assert.ok(c.confidence > 0 && c.confidence <= 1 && c.scores);
+  assert.equal(classifyMaterial(null, b.model).confidence, null);
+});
