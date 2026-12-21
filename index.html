@@ -246,7 +246,7 @@ import { estimateDistances, estimateLiveDistances, chirp, summarizeReads, echoPr
 import { simulateRoom, roomRayDistance } from './src/sim.mjs';
 import { trackMovingTarget, estimateVelocity } from './src/track.mjs';
 import { headingFromOrientation, headingDelta, binSweep, toXY, fitFloorPlan, detectCorners, projectPoint,
-  batVisionState, spectrogram, chirpTrackHz, contactEtaSec, findChirpOnsets, liveRead, normDeg } from './src/scene.mjs';
+  batVisionState, spectrogram, chirpTrackHz, contactEtaSec, findChirpOnsets, liveRead, normDeg, headingCoverageDeg } from './src/scene.mjs';
 import { materialGuess, rt60Estimate, rt60Detail, sabineVolumeRange, materialFeatures, classifyMaterial, materialBenchmark } from './src/acoustics.mjs';
 import { cfarRange } from './src/detect.mjs';
 import { createTracker, createGestureClassifier } from './src/tracker.mjs';
@@ -358,7 +358,8 @@ function drawRadar(now){const W=720,H=460,CX=CX0,CY=CY0,SC=SC0,R=4.2*SC;ctx.clea
     ctx.lineWidth=1;tagFor(p,true);}
   else if(last)tagFor(last,false);
   if(!n){ctx.fillStyle=C.dim;ctx.font='12px '+MONO;ctx.textAlign='center';ctx.fillText('NO CONTACTS — tap Synthetic, or Live sweep and turn slowly',CX,H-26);ctx.textAlign='left';}
-  label3(`${S.sweepSource?S.sweepSource.toUpperCase()+' · ':''}PPI · ${n} contacts · range rings 1 m · sweep = ${S.heading!=null?'gyro heading':'display only'}`);}
+  const cov=n?Math.round(headingCoverageDeg(S.sweep.filter(p=>p.distanceM!=null))/3.6):0;
+  label3(`${S.sweepSource?S.sweepSource.toUpperCase()+' · ':''}${n} pts · coverage ${cov}% · ${S.plan?'plan OK':n?'partial sweep — keep rotating':'rotate to map'}`);}
 function label3(t){ctx.fillStyle=S.sweepSource==='live'?C.ok:S.sweepSource==='sim'?C.sim:C.dim;ctx.font='600 11px '+MONO;ctx.fillText(t,10,452);}
 cv.addEventListener('pointerdown',e=>{if(S.view!=='radar')return;const r=cv.getBoundingClientRect(),mx=(e.clientX-r.left)*720/r.width,my=(e.clientY-r.top)*460/r.height;
   let best=null,bd=22;for(const p of S.sweep){if(p.distanceM==null)continue;const q=toXY(p),d=Math.hypot(CX0+q.x*SC0-mx,CY0-q.y*SC0-my);if(d<bd){bd=d;best=p;}}
