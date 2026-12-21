@@ -127,7 +127,18 @@ section.proof ul{padding-left:1.1em;margin:var(--s2) 0 0}section.proof li{margin
 #ar .tag{position:absolute;left:50%;top:calc(50% + 52px);transform:translateX(-50%);text-align:center;color:var(--bright);text-shadow:0 1px 8px #000;font-family:var(--mono)}
 #arDist{font:700 3.4rem/1 var(--mono)}#arSub{font:12px var(--mono);letter-spacing:.08em;color:var(--hud)}
 @media (prefers-reduced-motion:reduce){.fx-scan,#modeSweep{display:none}.reveal{animation:none;opacity:1;transform:none}.badge::before{animation:none!important}*{transition:none!important}}
-</style></head>
+</style>
+<script>
+/* compat for older mobile browsers (iOS < 15.4 lacks Array/TypedArray .at) + visible error banner */
+(function(){function at(i){i=Math.trunc(i)||0;if(i<0)i+=this.length;return i<0||i>=this.length?undefined:this[i];}
+[Array,String,Int8Array,Uint8Array,Uint8ClampedArray,Int16Array,Uint16Array,Int32Array,Uint32Array,Float32Array,Float64Array].forEach(function(C){if(C&&!C.prototype.at)Object.defineProperty(C.prototype,'at',{value:at,writable:true,configurable:true});});
+function show(msg){var b=document.getElementById('errBanner');if(!b){b=document.createElement('div');b.id='errBanner';b.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99;padding:10px 12px;background:#2a0907;border:1px solid #ff7b72;color:#ffd9d6;font:12px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap';b.onclick=function(){b.remove();};(document.body||document.documentElement).appendChild(b);}
+b.textContent='EchoMap error (tap to dismiss) — please screenshot this:\n'+msg+'\n'+navigator.userAgent;}
+addEventListener('error',function(e){show((e.message||'script error')+(e.filename?' @ '+e.filename.split('/').pop()+':'+e.lineno:''));});
+addEventListener('unhandledrejection',function(e){var r=e.reason;show('unhandled: '+(r&&r.message||r));});
+window.__emReady=false;setTimeout(function(){if(!window.__emReady)show('app script did not start (browser too old, or a module failed to load). Try Safari/Chrome, not an in-app browser, and reload.');},6000);})();
+</script>
+</head>
 <body>
 <div class="fx-grid"></div><div class="fx-vignette"></div><div class="fx-scan"></div><div id="modeSweep"></div>
 
@@ -806,4 +817,5 @@ $('live').onclick=async()=>{
   }catch(err){out.textContent='Mic unavailable: '+err.message+'. The synthetic sweep still runs the full detector.';}
 };
 drawTrack();
+window.__emReady=true;
 </script></body></html>
