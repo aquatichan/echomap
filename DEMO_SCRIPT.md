@@ -16,11 +16,11 @@
 0:45 **Trust the number.** Lights on, tape on the floor. Face the wall: the readout settles to
      **LOCKED** at the tape distance. Preflight ×5 → **PASS**, tape error x cm.
      "That's the only live accuracy claim I make, and I measure it on camera."
-1:10 **Honest near-field.** Walk up until the phone touches the wall: **TOO CLOSE**, not a fake number.
+1:10 **Honest near-field.** Walk up until the phone touches the wall: **< 0.3 m · something within 0.3 m**, not a fake number.
 1:20 **Floor plan.** Plan tab: Wall A–D, width × depth from the sweep.
 1:35 **Proof.** Lab tab: "Blank room maps nothing. Here's the table." No-target scenario: 0 confirmed
      tracks, maps a room: no. Then Stack 16 chirps (+12 dB) and Two close walls (super-res).
-     Terminal: `node --test`, 82/82.
+     Terminal: `node --test`, 85/85.
 2:00 **Story + limits.** "HOUND-class systems bring hardware to the rubble. EchoMap is survivor-side:
      the phone you already have. Audible chirp, meters not tens of meters, a prototype, not a safety device."
 2:20 **Close on bat-vision.** "Your phone is a bat."

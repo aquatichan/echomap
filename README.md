@@ -95,8 +95,9 @@ speaker: Hann chirp 4-10 kHz, 50 ms (audible)
    -> FFT matched filter -> direct-path calibration (cancels unknown audio latency)
    -> clipping check on the direct path
    -> echo profile + confidence gate (peak >= 10x noise floor)
-   -> nearest strong peak (>= 50% of strongest; reverb bumps rejected)
-   -> blind-zone check (< 0.3 m -> TOO CLOSE, no number)
+   -> nearest PROMINENT peak (1.5x above the 6-25 cm in front of it; >= 50% of strongest)
+      skips the phone's own ringing; in dense clutter falls back to a CLUTTERED reading
+   -> blind zone: only if nothing measurable past 0.3 m -> "< 0.3 m", no number
    -> CA-CFAR + Kalman tracker (live)   |   5-chirp robust summary (preflight)
    -> d = c(T) * tau / 2, c from the temperature field
 ```
@@ -108,7 +109,8 @@ speaker: Hann chirp 4-10 kHz, 50 ms (audible)
 | Direct-path clipping -> DEGRADED + "volume down" | trusting a saturated calibration peak | `robust.test.mjs` clipped direct path |
 | Granted EC/NS/AGC read back; amber warning if any is still on | silently trusting requested settings | `robust.test.mjs` settings check |
 | Temperature field feeds c(T) everywhere; preflight shows the correction | ~0.17 %/°C range bias | `robust.test.mjs` 30 °C vs 10 °C |
-| Blind zone < 0.3 m -> TOO CLOSE | fake 0.30 m reading with the phone touching a wall | `scene.test.mjs` touching-wall test |
+| Blind zone < 0.3 m -> "< 0.3 m" | fake 0.30 m reading with the phone touching a wall | `scene.test.mjs` touching-wall test |
+| Prominence + clutter fallback | "TOO CLOSE" at every distance on a ringing phone; "< 0.3 m" forever among rubble/trees/furniture | `scene.test.mjs` ringing-phone and dense-clutter tests |
 
 **Measured vs synthetic.** Every number in the tests is synthetic, seeded ground truth. In
 headless Chrome with a fake mic file (an echo at 1.80 m plus reverb), live mode and preflight
@@ -140,14 +142,16 @@ reads may pump; use the 5-chirp preflight median. A structured interferer can pa
 - **Known limit.** A strong structured interferer, such as another device playing a similar
   sweep, can pass the confidence gate. Coded waveforms reduce this; they don't eliminate it.
 - **Blind zone under ~0.3 m.** Closer echoes merge with the direct speaker→mic sound and the
-  phone's own ringing. When that happens the app shows TOO CLOSE instead of a number; it never
-  reports a reading at the 0.30 m search edge (seeded test).
+  phone's own ringing. If nothing is measurable past 0.3 m the app shows "< 0.3 m" instead of a
+  number; it never reports a reading at the 0.30 m search edge (seeded test). Close clutter never
+  blocks the reading: in dense surroundings it reports the nearest measurable echo past 0.45 m,
+  labelled cluttered/approximate.
 - The chirp is audible. Nothing here is ultrasonic or silent.
 - Prototype. Not a navigation, medical, health, accessibility, or safety device.
 
 ## Run it
 ```sh
-npm test       # 82/82
+npm test       # 85/85
 npm run demo   # http://localhost:8000. Synthetic modes and the Lab need no permissions.
 ```
 Live modes need HTTPS (GitHub Pages) or localhost, mic permission, and the volume up. On iOS the

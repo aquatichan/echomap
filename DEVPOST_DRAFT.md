@@ -22,7 +22,7 @@ auto-calibrating on the direct speaker→mic path.
 - **Find the void:** turn in a circle and EchoMap points to the **opening**, a direction that reads
   farther than the fitted room walls, plus the **nearest wall**. Corners are never called openings.
 - **Readout you can trust:** **LOCKED / SETTLING / UNSTABLE** from the last 5 reads; the steady
-  value is only claimed when LOCKED. Closer than ~0.3 m it says **TOO CLOSE** instead of a number.
+  value is only claimed when LOCKED. If nothing is measurable past ~0.3 m it says **< 0.3 m** instead of a number; in dense clutter (rubble, trees) it still reports the nearest measurable echo, labelled cluttered.
 - **Bat-vision:** full-screen sonar at the true speed of sound (slowed ×60), with the opening arrow
   and wall labels drawn survivor-size.
 - **Tape-measure preflight:** 5 chirps, a quality-weighted median with outliers rejected and named,
@@ -53,7 +53,7 @@ super-resolution, the blank scenario must not map a room, and an empty scene mus
 - A reverb bump could inherit the wall's confidence, so the sweep now requires the reported peak itself to be strong.
 - A floor plan fitted to a partial arc would be invented, so it requires ≥270° of rotation.
 
-- A phone touching a wall used to read a fake 0.30 m; it now says TOO CLOSE (regression test).
+- A phone touching a wall used to read a fake 0.30 m; it now says < 0.3 m (regression test). Close clutter never blocks the reading (regression test).
 - Real readings bounced 0.31–0.55 m near a wall; the stability meter refuses to claim a value until it's LOCKED.
 
 ## What's next

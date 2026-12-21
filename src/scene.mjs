@@ -189,16 +189,30 @@ export function liveRead(seg, ref, { sampleRate = 48000, tempC = 20, cal = 0 } =
   const pts = profile.points;
   const ahead = d => Math.max(0, ...pts.filter(p => p.distanceM >= Math.max(0.08, d - LEAD1) && p.distanceM <= d - LEAD0).map(p => p.magnitude));
   const cands = profile.peaks.filter(p => p.distanceM >= MIN && p.snr >= 10 && p.magnitude >= 0.03 && p.magnitude >= PROM * ahead(p.distanceM));
-  let distanceM = null;
+  let distanceM = null, echoQuality = 'none';
   if (profile.confidence === 'confident' && cands.length) {
     // Nearest prominent peak comparable to the strongest prominent one, so a
     // weak clutter bump is not reported under the wall's confidence.
     const top = Math.max(...cands.map(p => p.magnitude));
     distanceM = cands.filter(p => p.magnitude >= 0.5 * top).sort((p, q) => p.distanceM - q.distanceM)[0].distanceM;
+    echoQuality = 'clear';
+  } else if (profile.confidence === 'confident') {
+    // Cluttered surroundings (rubble, trees, furniture all around): a dense
+    // wash of echoes means nothing is 1.5x above its lead-in. Never block the
+    // reading on that -- the user cannot "step back" under rubble. Report the
+    // nearest echo past the ringing skirt (>= 0.45 m) that still rises above
+    // what is just in front of it, labelled cluttered. Plausibility: an echo
+    // from >= 0.45 m cannot be nearly as loud as the direct path (> 0.6x is a
+    // correlation sidelobe, e.g. a mismatched waveform) and needs snr >= 20.
+    const c2 = profile.peaks.filter(p => p.distanceM >= 0.45 && p.snr >= 20 && p.magnitude >= 0.03 && p.magnitude <= 0.6 && p.magnitude >= 1.15 * ahead(p.distanceM))
+      .sort((p, q) => p.distanceM - q.distanceM);
+    if (c2.length) { distanceM = c2[0].distanceM; echoQuality = 'cluttered'; }
   }
-  // tooClose: nothing prominent and the blind zone / near-field dominates.
+  // nearField: something (or the phone's own ringing) within 0.3 m dominates.
+  // Informational only; tooClose means near-field AND no reading at all.
   const blind = Math.max(0, ...pts.filter(p => p.distanceM >= 0.08 && p.distanceM < MIN).map(p => p.magnitude));
   const topAll = Math.max(0, ...profile.peaks.map(p => p.magnitude));
-  const tooClose = distanceM == null && profile.peaks.length > 0 && blind >= topAll;
-  return { directLag, profile, rawDistanceM: raw, distanceM, tooClose };
+  const nearField = profile.peaks.length > 0 && blind >= topAll;
+  const tooClose = distanceM == null && nearField;
+  return { directLag, profile, rawDistanceM: raw, distanceM, tooClose, nearField, echoQuality };
 }

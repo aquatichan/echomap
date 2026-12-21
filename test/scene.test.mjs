@@ -184,3 +184,43 @@ test('liveRead: prevents "always TOO CLOSE" on a ringing phone: wall past louder
     assert.ok(h.distanceM == null || h.distanceM > 1.0, JSON.stringify({ seed, heavy: h.distanceM }));
   }
 });
+
+test('liveRead: prevents "< 0.3 m forever" in clutter (rubble/trees/furniture): dense echoes still give a reading, never a block', () => {
+  // You cannot "step back" under rubble. Near-field ringing + a diffuse wash
+  // of echoes + many nearby reflectors used to leave nothing 1.5x prominent,
+  // so the read was nulled as TOO CLOSE. A cluttered reading must come back.
+  const sr = 48000, ref = chirp({ sampleRate: sr }), lag = 480, n = Math.round(0.3 * sr);
+  const at = d => lag + Math.round(2 * d / speedOfSound(20) * sr);
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    let s = seed * 7919; const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const rec = new Float64Array(n); for (let i = 0; i < ref.length; i++) rec[lag + i] += ref[i];
+    const add = (d, g) => { for (let i = 0; i < ref.length; i++) rec[at(d) + i] += g * ref[i]; };
+    for (let d = 0.02; d <= 0.9; d += 0.004) add(d, 2.5 * 0.33 * Math.exp(-d / 0.3) * (rnd() - 0.5) * 2);
+    for (let d = 0.3; d <= 5; d += 0.003) add(d, 0.05 * Math.exp(-(d - 0.3) / 1.2) * (rnd() - 0.5) * 2);
+    for (let k = 0; k < 12; k++) { const d = 0.35 + rnd() * 2.15; add(d, (0.04 + rnd() * 0.12) * (rnd() < 0.5 ? 1 : -1)); }
+    for (let i = 0; i < n; i++) rec[i] += (rnd() - 0.5) * 0.004;
+    const r = liveRead(rec, ref, { sampleRate: sr });
+    assert.ok(r.distanceM != null && r.distanceM >= 0.45 && !r.tooClose, JSON.stringify({ seed, d: r.distanceM, tc: r.tooClose, q: r.echoQuality }));
+  }
+});
+
+test('liveRead: prevents a fabricated cluttered reading from a mismatched waveform (chirp heard, ZC expected)', async () => {
+  // A ZC reference correlated against a chirp recording gives sidelobes nearly
+  // as loud as the "direct path"; the clutter fallback once reported one as 0.47 m.
+  const { codedWaveform } = await import('../src/codes.mjs');
+  const sr = 48000, ch = chirp({ sampleRate: sr }), zc = codedWaveform({ type: 'zc', sampleRate: sr });
+  const n = sr * 2, x = new Float64Array(n), echo = Math.round(2 * 1.8 / speedOfSound(20) * sr);
+  let s = 3; const r = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648 - 0.5;
+  const bursts = [Math.round(sr * 0.12), Math.round(sr * 0.62), Math.round(sr * 1.12)];
+  for (const b of bursts) for (let i = 0; i < ch.length; i++) { x[b + i] += 0.6 * ch[i]; x[b + echo + i] += 0.2 * ch[i]; }
+  const L = Math.round(0.45 * sr), rev = new Float64Array(L + ch.length);
+  for (let k = 1; k < L; k++) { const g = r() * 0.02 * Math.exp(-6.9078 * (k / sr) / 0.35); for (let i = 0; i < ch.length; i++) rev[k + i] += g * ch[i]; }
+  for (const b of bursts) for (let i = 0; i < rev.length && b + i < n; i++) x[b + i] += rev[i];
+  for (let i = 0; i < n; i++) x[i] += r() * 0.002;
+  const W = Math.round(0.3 * sr); let fake = 0;
+  for (let off = 0; off + W <= n; off += Math.round(sr * 0.137)) {
+    const res = liveRead(x.subarray(off, off + W), zc, { sampleRate: sr });
+    if (res.echoQuality === 'cluttered') fake++;
+  }
+  assert.equal(fake, 0);
+});
