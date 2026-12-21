@@ -100,8 +100,17 @@ pre{font:12.5px/1.55 var(--mono);color:var(--bright);background:#030806;border:1
   padding:var(--s2) max(var(--s3),env(safe-area-inset-left)) calc(var(--s2) + env(safe-area-inset-bottom));
   background:linear-gradient(180deg,rgba(4,7,10,.6),rgba(4,7,10,.96) 35%);border-top:1px solid var(--line);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .dock button{margin:0;min-height:52px;padding:0 var(--s1);font-size:12px}
-@media (min-width:900px){.dock{left:50%;right:auto;transform:translateX(-50%);width:880px}}
+@media (min-width:900px){.dock{left:50%;right:auto;transform:translateX(-50%);width:min(880px,100%)}}
 @media (max-width:420px){.dock{grid-template-columns:repeat(2,1fr)}.dock button{min-height:46px}}
+@media (min-width:1040px){
+  body{max-width:1200px;display:grid;grid-template-columns:380px minmax(0,1fr);column-gap:var(--s4);align-items:start}
+  body>*{grid-column:1/-1}
+  .hero{grid-column:1;grid-row:2/span 2;position:sticky;top:var(--s3);padding-top:var(--s4)}
+  .stage{grid-column:2;grid-row:2;margin-bottom:var(--s2)}
+  .telemetry{grid-column:2;grid-row:3;margin-top:0}
+  #big{font-size:5.5rem}
+  .dock{width:1200px}
+}
 /* reveals */
 .reveal{opacity:0;transform:translateY(8px);animation:rise .6s var(--ease) forwards;animation-delay:calc(var(--i,0)*50ms)}
 @keyframes rise{to{opacity:1;transform:none}}
