@@ -686,7 +686,19 @@ function makeRef(sr){const w=$('wave').value;if(w==='chirp')return chirp({sample
 // ---------------- live continuous stream: sweep + track + bat-vision ----------------
 const Live={running:false};const PERIOD=0.5;
 function onOrient(e){const h=headingFromOrientation(e);if(h!=null){S.heading=h;if(S.view!=='plan')S.dirty=true;}}
+function micHelp(err){const n=err&&err.name,ua=navigator.userAgent,inApp=/FBAN|FBAV|Instagram|Line\/|Discord|Snapchat|TikTok|musical_ly|LinkedInApp|GSA\//i.test(ua);
+  if(!window.isSecureContext)return 'This page is not on HTTPS, so the browser blocks the mic. Use https://aquatichan.github.io/echomap/';
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return inApp?'In-app browsers block the mic. Tap ··· / Share → "Open in Safari" (or Chrome) and try again.':'This browser has no mic access here. Open the link directly in Safari or Chrome (not inside another app).';
+  if(n==='NotAllowedError'||n==='SecurityError')return /iPhone|iPad/.test(ua)?'Mic was blocked without asking (saved "Deny"). In Safari tap aA in the address bar → Website Settings → Microphone → Allow, then reload. Or Settings → Apps → Safari → Microphone → Ask/Allow.':'Mic permission is blocked. Click the lock/tune icon by the address bar → Microphone → Allow, then reload.';
+  if(n==='NotFoundError')return 'No microphone found on this device.';
+  if(n==='NotReadableError'||n==='AbortError')return 'The mic is busy (another app, a call, or screen recording with mic). Close it and try again.';
+  return 'Mic could not start: '+((err&&err.message)||err)+'.';}
+function liveFail(err){const b=$('big'),h=document.querySelector('.hero');b.classList.remove('idle','unc');b.classList.add('fail');h.classList.remove('unc');h.classList.add('fail');
+  b.textContent='NO MIC';$('bigLbl').textContent='LIVE FAILED · microphone not available';$('bigSub').textContent=micHelp(err)+' (Synthetic still works without the mic.)';
+  setMode('idle');scrollTo({top:0,behavior:'smooth'});}
+function liveStarting(){const b=$('big');b.classList.remove('fail','idle');document.querySelector('.hero').classList.remove('fail');$('bigLbl').textContent='STARTING · allow microphone (and motion) when asked';$('bigSub').textContent='Requesting microphone… volume up, silent mode off, face a flat wall 1–2 m away.';}
 async function startLive({tx=true,mode='sweep'}={}){
+  liveStarting();
   const ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume(); // create inside the tap (iOS unlock)
   let gyro='none';
   try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){
@@ -751,12 +763,12 @@ $('bisTx').onclick=()=>{if(bisTx){bisTx.close();bisTx=null;$('bisTx').textConten
   const ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume();const sr=ac.sampleRate,code=codedWaveform({type:'zc',sampleRate:sr});
   const buf=ac.createBuffer(1,Math.round(sr*PERIOD),sr);buf.getChannelData(0).set(code);const pl=ac.createBufferSource();pl.buffer=buf;pl.loop=true;pl.connect(ac.destination);pl.start();
   bisTx=ac;$('bisTx').textContent='Stop transmitting';$('labOut').textContent='LIVE bistatic transmit: Zadoff-Chu beacon every 0.5 s (audible 4–10 kHz). On phone B open '+location.href.split('#')[0]+'#bistatic and tap "Bistatic receive".';};
-$('bisRx').onclick=async()=>{if(Live.running){stopLive();return;}try{await startLive({tx:false,mode:'bisRx'});$('bisRx').textContent='Stop receiving';}catch(err){$('labOut').textContent='Receive unavailable: '+err.message;}};
+$('bisRx').onclick=async()=>{if(Live.running){stopLive();return;}try{await startLive({tx:false,mode:'bisRx'});$('bisRx').textContent='Stop receiving';}catch(err){$('labOut').textContent='Receive unavailable: '+err.message;liveFail(err);}};
 if(location.hash==='#bistatic')setTimeout(()=>$('bisRx').scrollIntoView(),300);
 $('ar').addEventListener('click',e=>{if(e.target.id==='arClose'||!arStream)return;const d=$('arDist').textContent,pin=document.createElement('div');
   pin.textContent='📍 '+d;pin.style.cssText=`position:absolute;left:${e.clientX}px;top:${e.clientY}px;transform:translate(-50%,-100%);color:#fff;font:700 1.1rem ui-monospace,Menlo,monospace;text-shadow:0 0 8px #39ff88;pointer-events:none`;$('ar').appendChild(pin);});
 $('liveSweep').onclick=async()=>{if(Live.running){stopLive();return;}
-  try{await startLive();}catch(err){out.textContent='Live sweep unavailable: '+err.message+'. The synthetic sweep still runs the full detector.';}};
+  try{await startLive();}catch(err){out.textContent='Live sweep unavailable: '+err.message+'. The synthetic sweep still runs the full detector.';liveFail(err);}};
 
 // ---------------- preflight: 5-chirp live read (original path) ----------------
 let lastReport='';
@@ -814,7 +826,7 @@ $('live').onclick=async()=>{
         out.textContent+='\n\n'+report.text+'\nTap "Copy preflight report" and paste it in chat.';
       }};
     src.connect(proc);proc.connect(ac.destination);
-  }catch(err){out.textContent='Mic unavailable: '+err.message+'. The synthetic sweep still runs the full detector.';}
+  }catch(err){out.textContent='Mic unavailable: '+err.message+'. The synthetic sweep still runs the full detector.';liveFail(err);}
 };
 drawTrack();
 window.__emReady=true;
