@@ -91,6 +91,9 @@ bat-vision, spectrogram · `src/track.mjs` · `src/sim.mjs` · `src/lab-ui.mjs` 
   are never asserted. Material is uncalibrated on real surfaces. Micro-motion makes no health claims.
 - **Known limit.** A strong structured interferer, such as another device playing a similar
   sweep, can pass the confidence gate. Coded waveforms reduce this; they don't eliminate it.
+- **Blind zone under ~0.3 m.** Closer echoes merge with the direct speaker→mic sound and the
+  phone's own ringing. When that happens the app shows TOO CLOSE instead of a number; it never
+  reports a reading at the 0.30 m search edge (seeded test).
 - The chirp is audible. Nothing here is ultrasonic or silent.
 - Prototype. Not a navigation, medical, health, accessibility, or safety device.
 

@@ -187,5 +187,16 @@ export function liveRead(seg, ref, { sampleRate = 48000, tempC = 20, cal = 0 } =
     const strong = profile.peaks.filter(p => p.snr >= 10 && p.magnitude >= 0.5 * top).sort((p, q) => p.distanceM - q.distanceM);
     distanceM = strong.length ? strong[0].distanceM : profile.confidentDistanceM;
   }
-  return { directLag, profile, rawDistanceM: raw, distanceM };
+  // Blind zone: echoes nearer than the 0.30 m search start merge with the
+  // direct speaker->mic path and the phone's own ringing. When the phone is
+  // (nearly) touching a wall, that energy spills past 0.30 m and the first
+  // "peak" sits right at the window edge. A peak within EDGE of the window
+  // start that is weaker than what lies in the blind zone in front of it is
+  // that skirt, not a wall: refuse it and flag tooClose instead.
+  const MIN = 0.3, EDGE = 0.08;
+  const blind = Math.max(0, ...profile.points.filter(p => p.distanceM >= 0.08 && p.distanceM < MIN).map(p => p.magnitude));
+  const nearPeak = profile.peaks.filter(p => p.distanceM < MIN + EDGE).sort((a, b) => a.distanceM - b.distanceM)[0];
+  const tooClose = !!nearPeak && blind >= nearPeak.magnitude;
+  if (tooClose && distanceM != null && distanceM < MIN + EDGE) distanceM = null;
+  return { directLag, profile, rawDistanceM: raw, distanceM, tooClose };
 }

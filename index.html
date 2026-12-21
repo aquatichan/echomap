@@ -648,7 +648,7 @@ function showExp(mat,rt,src,cls=null){const parts=[];
   $('exp').innerHTML=parts.join('<br>');}
 // ---------------- camera overlay (AR) ----------------
 let arStream=null;
-function updateAr(r,mat){if(!arStream)return;$('arDist').textContent=r.distanceM==null?'uncertain':r.distanceM.toFixed(2)+' m';
+function updateAr(r,mat){if(!arStream)return;$('arDist').textContent=r.distanceM==null?(r.tooClose?'< 0.3 m':'uncertain'):r.distanceM.toFixed(2)+' m';
   $('arSub').textContent=`LIVE · ${r.profile.confidence}${mat&&r.distanceM!=null?` · surface guess: ${mat.label} (experimental)`:''}`;}
 $('arBtn').onclick=async()=>{$('ar').style.display='block';$('arSub').textContent='starting mic + camera…';
   try{if(!Live.running)await startLive();
@@ -731,7 +731,7 @@ async function startLive({tx=true,mode='sweep'}={}){
 }
 function onLiveRead(r,seg,sr,t,temp,ref){
   let cf=null;try{cf=cfarRange(seg,ref,{sampleRate:sr,tempC:temp,directLag:r.directLag});drawCfar(cf,Live.mode==='bisRx'?'LIVE bistatic receive':'LIVE');}catch{}
-  const dets=cf?cf.detections.map(d=>d.distanceM):[];ktStep(t,dets);
+  const dets=cf?cf.detections.map(d=>d.distanceM).filter(d=>!(r.tooClose&&d<0.38)):[];ktStep(t,dets);
   if(REC.on&&cf){REC.frames.push({t:Math.round(t*1000)/1000,detections:cf.detections.map(d=>({distanceM:d.distanceM,qualityDb:d.qualityDb})),view:cf.view.filter((_,i)=>i%2===0).map(v=>[Math.round(v.distanceM*1000)/1000,Math.round(v.powerDb*10)/10,v.thresholdDb==null?null:Math.round(v.thresholdDb*10)/10])});$('labRecord').textContent=`Stop recording (${REC.frames.length})`;}
   MM.segs.push(seg);if(MM.segs.length>60)MM.segs.shift();MM.n++;
   const kl=KT.hist.at(-1);
@@ -744,6 +744,7 @@ function onLiveRead(r,seg,sr,t,temp,ref){
   drawProfile(r.profile,'LIVE stream');
   drawSpectrogram(seg,sr,r.directLag,r.distanceM,'LIVE chirp + echo',temp);
   setBig(r.distanceM,`LIVE · ${r.profile.confidence}${r.distanceM==null?' (not claiming a distance)':''}${S.heading!=null?` · heading ${S.heading.toFixed(0)}°`:''}`);
+  if(r.distanceM==null&&r.tooClose){HUD.decodeT++;$('big').textContent='< 0.3 m';$('bigLbl').textContent='TOO CLOSE · blind zone under 0.3 m — step back';$('bigSub').textContent='LIVE · the echo is merging with the speaker→mic sound. Back off to 0.5 m or more for a reading.';}
   speak(r.distanceM);
   if(r.distanceM!=null){
     if(S.heading!=null){S.sweep.push({headingDeg:S.heading,distanceM:r.distanceM});if(S.sweep.length>720)S.sweep.shift();

@@ -141,3 +141,22 @@ test('floor plan refuses a partial sweep (coverage gate)', () => {
   assert.equal(fitFloorPlan(partial), null);
   assert.notEqual(fitFloorPlan(full), null);
 });
+
+test('liveRead: phone touching the wall -> tooClose, no fake reading at the 0.30 m window edge', () => {
+  const sr = 48000, ref = chirp({ sampleRate: sr }), lag = 480, n = Math.round(0.3 * sr);
+  const at = d => lag + Math.round(2 * d / speedOfSound(20) * sr);
+  const make = (taps, seed) => { const rec = new Float64Array(n);
+    for (let i = 0; i < ref.length; i++) { rec[lag + i] += ref[i]; for (const [d, g] of taps) rec[at(d) + i] += g * ref[i]; }
+    let s = seed; for (let i = 0; i < n; i++) rec[i] += ((s = (s * 1103515245 + 12345) % 2147483648) / 2147483648 - 0.5) * 0.004;
+    return rec; };
+  // touching: echo merged with the direct path + phone-body / phone-wall ringing decaying past 0.30 m
+  const ring = [[0.02, 0.8], [0.09, 0.55], [0.16, 0.4], [0.23, 0.3], [0.31, 0.22], [0.38, 0.12], [0.45, 0.06]];
+  for (const seed of [3, 7, 19]) {
+    const r = liveRead(make(ring, seed), ref, { sampleRate: sr });
+    assert.equal(r.distanceM, null, 'must not claim a distance: ' + JSON.stringify({ d: r.distanceM, peaks: r.profile.peaks.slice(0, 3) }));
+    assert.equal(r.tooClose, true);
+  }
+  // a real wall just past the cutoff, with a clean blind zone, is still reported
+  const ok = liveRead(make([[0.34, 0.4]], 5), ref, { sampleRate: sr });
+  assert.ok(ok.distanceM != null && Math.abs(ok.distanceM - 0.34) <= 0.03 && !ok.tooClose, JSON.stringify({ d: ok.distanceM, tc: ok.tooClose }));
+});
