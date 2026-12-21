@@ -45,17 +45,23 @@ section.proof{background:var(--panel);border-radius:12px;padding:1rem;margin:1re
 <button id="doppler">Synthetic moving target</button>
 <button id="arBtn">Camera overlay</button>
 <label style="display:inline-block;margin-left:.2rem"><input id="voice" type="checkbox"> voice readout</label>
+<label style="display:inline-block;margin-left:.4rem">waveform <select id="wave"><option value="chirp">chirp 4–10 kHz</option><option value="mseq">m-sequence (coded)</option><option value="zc">Zadoff-Chu (coded)</option></select></label>
+<div id="micSettings" class="note"></div>
 </div>
 
 <div class="tabs" style="margin-top:.5rem">
-<button data-view="radar" class="on">Radar</button><button data-view="3d">3D room</button><button data-view="plan">Floor plan</button>
+<button data-view="radar" class="on">Radar</button><button data-view="3d">3D echo view</button><button data-view="plan">Floor plan</button>
 <span id="viewNote" class="note"></span>
 </div>
 <canvas id="cv" width="720" height="460"></canvas>
-<p class="note" id="sweepNote">3D: drag to orbit, pinch/scroll to zoom; idle auto-rotates. Each point = one chirp's range at the gyro heading when it was heard. Phone speakers are not a narrow beam, so live maps are experimental.</p>
+<p class="note" id="sweepNote">3D echo view = <b>orientation-projected echo visualization (approximate)</b>: each column is one chirp's range placed at the gyro heading when it was heard. Drag to orbit, pinch/scroll to zoom; idle auto-rotates. Phone speakers are not a narrow beam, so live maps are experimental.</p>
 
-<h3>Moving target: range vs time <span id="trackLabel" class="note"></span></h3>
+<h3>Moving target: range + range rate (Kalman) <span id="trackLabel" class="note"></span></h3>
 <canvas id="track" width="720" height="150"></canvas>
+<p class="note">Dots = raw CFAR ranges; line = Kalman filtered range with ±2σ band. "Range rate" = change in range per second from successive chirps (not an acoustic Doppler shift). Approach/retreat gestures fire once per motion.</p>
+<h3>Echo power (dB) + adaptive CFAR threshold <span id="cfarLabel" class="note"></span></h3>
+<canvas id="cfar" width="720" height="200"></canvas>
+<p class="note">Cell-averaging CFAR: the yellow threshold follows the local noise floor (guard 10 + 48 training cells, nominal Pfa 1e-6; measured ≈0.1 false alarms/frame on seeded noise because matched-filter cells are correlated). Green marks = detections, labelled with signal quality (peak / local background).</p>
 
 <h3>Spectrogram <span id="specLabel" class="note">(direct chirp vs its echo)</span></h3>
 <canvas id="spec" width="720" height="190"></canvas>
@@ -74,14 +80,24 @@ section.proof{background:var(--panel);border-radius:12px;padding:1rem;margin:1re
 <button id="copyReport" disabled>Copy preflight report</button>
 <pre id="out">Press the synthetic sweep: a 5×4 m room, phone in the middle. Every angle runs the real detector on a simulated echo.</pre>
 
+<h2>Lab: replayable proof mode + evidence</h2>
+<div><select id="labScenario"></select> seed <input id="labSeed" type="number" value="1" style="width:4rem">
+<button id="labRun" class="primary">Run scenario</button><button id="labTable">All-scenario table</button><button id="labExport">Export sequence</button><button id="labRecord">Record live frames</button>
+<label style="display:inline-block">Replay <input id="labReplayFile" type="file" accept=".json,application/json" style="width:12rem"></label></div>
+<div><button id="labCoherent">Coherent ×16</button><button id="labSuperres">Super-resolution</button><button id="labCodes">Coded waveforms</button><button id="labMaterial">Material (exp.)</button><button id="labRt60">RT60 decay</button><button id="labMicro">Micro-motion (exp.)</button><button id="labSlam">SLAM</button><button id="labBistatic">Bistatic</button></div>
+<div><button id="bisTx">Bistatic transmit (phone A)</button><button id="bisRx">Bistatic receive (phone B)</button><label style="display:inline-block">A–B distance m <input id="bisD" type="number" step="0.01" placeholder="tape" style="width:5rem"></label></div>
+<canvas id="lab" width="720" height="330"></canvas>
+<pre id="labOut">Pick a seeded scenario and run it: ground truth → echo profile → CFAR threshold → Kalman tracker, scored. The blank scenario must not map a room.</pre>
 <section class="proof">
 <h2 style="margin-top:0">Proof, honestly labeled</h2>
+<p class="note">Labels: <b style="color:#4ade80">LIVE</b> = your mic now · <b style="color:#facc15">RECORDED</b> = replayed export · <b style="color:#a78bfa">SYNTHETIC</b> = simulated echoes with known ground truth · <b>EXPERIMENTAL</b> = shown with confidence, never asserted.</p>
 <ul>
-<li><strong>33/33 automated tests pass</strong> (<code>npm test</code>): FFT, single/two-wall recovery, temperature physics, Doppler, latency auto-calibration, 5-chirp median, confidence gate, preflight verdict, floor-plan fit (5×4 m within 0.3 m, also rotated 25° with phone off-centre), corner detection, bat-vision ring timing, spectrogram direct/echo separation, continuous-stream onsets, material guess (hard vs low-passed echo), RT60 within 15% on synthetic reverb, clutter-bump rejection, floor plan refuses partial sweeps.</li>
-<li><strong>Synthetic validation:</strong> 240 simulated single-wall trials (0.6–4.0 m, noise, 40 seeds): 240/240 within 10 cm, p90 error 1.2 cm. <em>Simulated echoes only. Live accuracy is device-dependent; the only live claim is your own preflight verdict above.</em></li>
-<li><strong>Math:</strong> chirp 4→10 kHz, FFT matched filter (cross-correlation) of recording against transmitted chirp; each peak delay τ gives <code>d = c·τ/2</code>, c temperature-corrected. Direct speaker→mic peak auto-calibrates unknown audio latency.</li>
-<li>Every live number passes a confidence gate (echo peak ≥10× noise floor) or is shown as <em>uncertain</em>. Points labeled LIVE vs SIMULATED everywhere.</li>
-<li>Zero dependencies, from-scratch DSP. Not a navigation, medical, or safety device.</li>
+<li><strong>70/70 automated tests pass</strong> (<code>npm test</code>), all seeded and deterministic: FFT, matched filter, latency auto-calibration, CFAR (0/1/2 targets, rising noise floor, strong direct path), coherent integration (incl. phase-drift failure), Kalman tracker (approach/retreat, occlusion, outlier, track loss), gesture false-trigger test, proof-mode replay, super-resolution (incl. failure cases), coded waveforms, material classifier, RT60, micro-motion (incl. empty scene), bistatic clock offset/drift, SLAM trajectory + loop closure, floor plan, bat-vision timing.</li>
+<li><strong>Resolution vs precision:</strong> bandwidth B = 6 kHz gives two-target range resolution ΔR ≈ c/2B ≈ 2.9 cm. Single-target precision is finer (sub-cm on synthetic echoes) but is not resolution. Super-resolution below 2.9 cm works only at high SNR with the right model order (failure cases shown in the Lab).</li>
+<li><strong>Synthetic validation:</strong> 240 simulated single-wall trials (0.6–4.0 m): 240/240 within 10 cm, p90 error 1.2 cm. CFAR on seeded noise: ≈0.1 false alarms/frame. <em>Simulated echoes only. The only live accuracy claim is your own tape-measure preflight verdict.</em></li>
+<li><strong>Math:</strong> chirp 4→10 kHz, FFT matched filter, <code>d = c·τ/2</code>, c temperature-corrected; direct speaker→mic peak cancels unknown audio latency. The chirp is <strong>audible</strong> (4–10 kHz); nothing here is ultrasonic or silent.</li>
+<li><strong>Approximate by design:</strong> the 3D view is an orientation-projected echo visualization (phone speakers are not a beam; gyro heading drifts); SLAM assumes a rectangular room; "range rate" comes from successive ranges, not a Doppler shift.</li>
+<li>Zero dependencies, from-scratch DSP. Not a navigation, medical, health, or safety device.</li>
 </ul></section>
 
 <div id="ar"><video id="arVideo" playsinline muted autoplay></video><div class="cross"></div><div class="tag"><div id="arDist">—</div><div id="arSub">starting…</div></div><div class="bar"><span id="arLabel">CAMERA OVERLAY</span><button id="arClose">Close</button></div></div>
@@ -93,7 +109,15 @@ import { simulateRoom, roomRayDistance } from './src/sim.mjs';
 import { trackMovingTarget, estimateVelocity } from './src/track.mjs';
 import { headingFromOrientation, headingDelta, binSweep, toXY, fitFloorPlan, detectCorners, projectPoint,
   batVisionState, spectrogram, chirpTrackHz, contactEtaSec, findChirpOnsets, liveRead, normDeg } from './src/scene.mjs';
-import { materialGuess, rt60Estimate, sabineVolumeRange } from './src/acoustics.mjs';
+import { materialGuess, rt60Estimate, rt60Detail, sabineVolumeRange, materialFeatures, classifyMaterial, materialBenchmark } from './src/acoustics.mjs';
+import { cfarRange } from './src/detect.mjs';
+import { createTracker, createGestureClassifier } from './src/tracker.mjs';
+import { codedWaveform } from './src/codes.mjs';
+import { slowTimePhase, detectPeriodicMotion } from './src/micromotion.mjs';
+import { createSlam } from './src/slam.mjs';
+import { bistaticEllipse } from './src/bistatic.mjs';
+import { SCENARIOS } from './src/proof.mjs';
+import { initLab } from './src/lab-ui.mjs';
 const $=id=>document.getElementById(id), out=$('out');
 const cv=$('cv'),ctx=cv.getContext('2d');
 const C={accent:'#38bdf8',ok:'#4ade80',warn:'#f87171',direct:'#facc15',dim:'#64748b',line:'#1e293b',sim:'#a78bfa'};
@@ -102,7 +126,7 @@ const C={accent:'#38bdf8',ok:'#4ade80',warn:'#f87171',direct:'#facc15',dim:'#647
 const S={ view:'radar', sweep:[], sweepSource:null, sweepTruth:null, plan:null, corners:[], dirty:true,
   cam:{yaw:0.6,pitch:0.75,dist:11}, lastInteract:0, track:[], trackSource:null,
   bat:{open:false, emitAt:0, walls:[], source:null, heading:null}, heading:null };
-function setMode(kind,text){const b=$('modeBadge');b.className='badge'+(kind==='live'?' live':kind==='sim'?' sim':'');b.textContent=kind==='live'?'LIVE':kind==='sim'?'SIMULATED':'IDLE';if(text)$('bigSub').textContent=text;}
+function setMode(kind,text){const b=$('modeBadge');b.className='badge'+(kind==='live'?' live':kind==='sim'?' sim':'');b.textContent=kind==='live'?'LIVE':kind==='sim'?'SYNTHETIC':'IDLE';if(text)$('bigSub').textContent=text;}
 function setBig(d,sub){$('big').textContent=d==null?'uncertain':d.toFixed(2)+' m';if(sub)$('bigSub').textContent=sub;}
 function refit(){const pts=S.sweep.filter(p=>p.distanceM!=null);
   S.plan=fitFloorPlan(pts,{minPoints:12});S.corners=detectCorners(binSweep(pts,5)).filter(c=>c.kind==='corner'||c.kind==='discontinuity');S.dirty=true;}
@@ -136,6 +160,7 @@ function drawPlan(){const W=720,H=460;ctx.clearRect(0,0,W,H);const pts=S.sweep.f
     const [lx,ly]=P({x:w.foot.x*0.78,y:w.foot.y*0.78});ctx.fillStyle=C.direct;ctx.textAlign='center';ctx.fillText(`Wall ${w.label} ${w.distanceM.toFixed(2)} m`,lx,ly+5);ctx.textAlign='left';}
   for(const c of S.corners){const [x,y]=P(toXY(c));ctx.strokeStyle=c.kind==='corner'?C.ok:C.warn;ctx.strokeRect(x-5,y-5,10,10);}
   ctx.fillStyle=C.direct;ctx.beginPath();ctx.arc(...P({x:0,y:0}),5,0,7);ctx.fill();
+  if(S.pose){const [px,py]=P(S.pose);ctx.strokeStyle=C.ok;ctx.beginPath();ctx.arc(px,py,Math.max(6,S.pose.spreadM*sc),0,7);ctx.stroke();ctx.fillStyle=C.ok;ctx.fillText('phone pose (SLAM, approximate)',px+8,py+16);}
   label3(`${S.sweepSource?.toUpperCase()} floor plan ${S.plan.widthM.toFixed(2)} × ${S.plan.depthM.toFixed(2)} m · ${S.plan.rotationDeg}° · fit residual ${(S.plan.fitErrorM*100).toFixed(0)} cm · □ corner`);}
 function draw3D(){const W=720,H=460;ctx.clearRect(0,0,W,H);const cam={...S.cam,w:W,h:H};
   const pr=v=>projectPoint(v,cam);const seg=(a,b)=>{const p=pr(a),q=pr(b);if(!p||!q)return;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();};
@@ -212,25 +237,34 @@ function drawSpectrogram(seg,sr,directLag,echoM,tag,tempC=20){
   const line=(delay,col,text)=>{sctx.strokeStyle=col;sctx.setLineDash([5,4]);sctx.lineWidth=1.5;sctx.beginPath();
     sctx.moveTo(tx(dOff+delay),fy(chirpTrackHz(0)));sctx.lineTo(tx(dOff+delay+0.05),fy(chirpTrackHz(0.05)));sctx.stroke();sctx.setLineDash([]);sctx.lineWidth=1;
     sctx.fillStyle=col;sctx.fillText(text,tx(dOff+delay+0.05)+4,fy(10000)+4);};
+  if(seg.__coded){$('specLabel').textContent='— '+tag+' (coded waveform: no sweep lines)';return;}
   line(0,C.direct,'direct');
   if(echoM!=null){const tau=2*echoM/speedOfSound(tempC);line(tau,C.ok,`echo ${echoM.toFixed(2)} m (+${(tau*1000).toFixed(1)} ms)`);}
   $('specLabel').textContent='— '+tag;}
 
 // ---------------- moving-target graph ----------------
 const tcv=$('track'),tctx=tcv.getContext('2d');
-function drawTrack(){const W=720,H=150,L=36,maxM=5;tctx.clearRect(0,0,W,H);const s=S.track;
-  const tEnd=s.length?s[s.length-1].t:0,span=Math.max(4,S.trackSource==='sim'?(tEnd-(s[0]?.t||0)):8),t0=tEnd-span;
-  const x=t=>L+(t-t0)/span*(W-L-10),y=d=>H-18-Math.min(maxM,d)/maxM*(H-30);
+const KT={trk:createTracker(),gest:createGestureClassifier(),hist:[],lastGesture:null};
+function resetKT(){KT.trk=createTracker();KT.gest=createGestureClassifier();KT.hist=[];KT.lastGesture=null;}
+function ktStep(t,dets){const st=KT.trk.step(t,dets);const g=KT.gest(t,st);if(g.gesture)KT.lastGesture={t,g:g.gesture};KT.hist.push({t,...st,gstatus:g.status});if(KT.hist.length>400)KT.hist.shift();return st;}
+function drawTrack(){const W=720,H=150,L=36,maxM=5;tctx.clearRect(0,0,W,H);const s=S.track,h=KT.hist;
+  const tEnd=Math.max(s.length?s[s.length-1].t:0,h.length?h[h.length-1].t:0),span=S.trackSource==='sim'?Math.max(2,tEnd):8,t0=tEnd-span;
+  const x=t=>L+(t-t0)/span*(W-L-10),y=d=>H-18-Math.min(maxM,Math.max(0,d))/maxM*(H-30);
   tctx.strokeStyle=C.line;tctx.fillStyle=C.dim;tctx.font='11px system-ui';
   for(let d=0;d<=maxM;d++){tctx.beginPath();tctx.moveTo(L,y(d));tctx.lineTo(W,y(d));tctx.stroke();tctx.fillText(d+' m',4,y(d)+4);}
   tctx.fillText(`last ${span.toFixed(0)} s`,W-60,H-4);
-  const col=S.trackSource==='live'?C.ok:C.sim;tctx.fillStyle=col;
-  for(const p of s)if(p.t>=t0){tctx.beginPath();tctx.arc(x(p.t),y(p.distanceM),3,0,7);tctx.fill();}
-  const recent=s.filter(p=>p.t>=tEnd-3);const v=recent.length>=4?estimateVelocity(recent):null;
-  if(v){const last=recent[recent.length-1],eta=contactEtaSec(v,last.distanceM);
-    tctx.strokeStyle=col;tctx.beginPath();tctx.moveTo(x(recent[0].t),y(last.distanceM-v.velocityMps*(last.t-recent[0].t)));tctx.lineTo(x(last.t),y(last.distanceM));tctx.stroke();
-    $('trackLabel').textContent=`${S.trackSource==='live'?'LIVE':'SIMULATED'} · ${v.velocityMps>0?'+':''}${v.velocityMps.toFixed(2)} m/s ${v.state}`+(eta!=null?` · closing, contact in ${eta.toFixed(1)} s`:'');}
-  else $('trackLabel').textContent=s.length?'(need ≥4 confident reads in 3 s for velocity)':'';}
+  const col=S.trackSource==='live'?C.ok:C.sim, vis=h.filter(p=>p.t>=t0&&p.range!=null);
+  if(vis.length){tctx.fillStyle=S.trackSource==='live'?'rgba(74,222,128,.18)':'rgba(167,139,250,.2)';tctx.beginPath();
+    vis.forEach((p,i)=>{const X=x(p.t),Y=y(p.range+2*p.sigmaRange);i?tctx.lineTo(X,Y):tctx.moveTo(X,Y);});
+    [...vis].reverse().forEach(p=>tctx.lineTo(x(p.t),y(p.range-2*p.sigmaRange)));tctx.closePath();tctx.fill();
+    tctx.strokeStyle=col;tctx.lineWidth=2;tctx.beginPath();let pen=false;
+    for(const p of vis){if(p.state!=='confirmed'){pen=false;continue;}pen?tctx.lineTo(x(p.t),y(p.range)):tctx.moveTo(x(p.t),y(p.range));pen=true;}tctx.stroke();tctx.lineWidth=1;}
+  tctx.fillStyle='rgba(226,232,240,.75)';for(const p of s)if(p.t>=t0){tctx.beginPath();tctx.arc(x(p.t),y(p.distanceM),2.5,0,7);tctx.fill();}
+  const last=h[h.length-1],src=S.trackSource==='live'?'LIVE':'SYNTHETIC';
+  if(last&&last.state==='confirmed'){const eta=contactEtaSec({state:last.rate<-0.05?'approaching':'x',velocityMps:last.rate},last.range);
+    const g=KT.lastGesture&&tEnd-KT.lastGesture.t<2?` · gesture: ${KT.lastGesture.g.toUpperCase()}`:last.gstatus==='uncertain'?' · gesture: uncertain':'';
+    $('trackLabel').textContent=`${src} · track confirmed · ${last.range.toFixed(2)} ± ${(2*last.sigmaRange).toFixed(2)} m · range rate ${last.rate>0?'+':''}${last.rate.toFixed(2)} ± ${(2*last.sigmaRate).toFixed(2)} m/s`+(eta!=null&&last.rate<-0.1?` · closing, contact in ${eta.toFixed(1)} s`:'')+g;}
+  else $('trackLabel').textContent=last?`${src} · track ${last.state}`:'';}
 
 // ---------------- bat-vision overlay ----------------
 const bcv=$('batcv'),bctx=bcv.getContext('2d');const SLOWMO=60;
@@ -256,7 +290,7 @@ function drawBat(now){const W=bcv.width,H=bcv.height,u=W/innerWidth;bctx.fillSty
   bctx.fillStyle=`rgb(${G})`;bctx.beginPath();bctx.roundRect?bctx.roundRect(ox-9*u,oy-16*u,18*u,32*u,4*u):bctx.rect(ox-9*u,oy-16*u,18*u,32*u);bctx.fill();
   bctx.font=`${12*u}px ui-monospace,monospace`;bctx.fillStyle=`rgba(${G},.7)`;
   bctx.fillText(`slow-motion ×${SLOWMO} · c = ${st.c.toFixed(0)} m/s · ring = wavefront`,12*u,H-30*u);bctx.fillText('arcs = echo ranges (sonar gives range; bearing = gyro)',12*u,H-14*u);
-  $('batLabel').textContent=`BAT-VISION · ${S.bat.source==='live'?'LIVE':S.bat.source==='sim'?'SIMULATED replay':'waiting for chirp'}${hd!=null?` · heading ${hd.toFixed(0)}°`:''}`;}
+  $('batLabel').textContent=`BAT-VISION · ${S.bat.source==='live'?'LIVE':S.bat.source==='sim'?'SYNTHETIC replay':'waiting for chirp'}${hd!=null?` · heading ${hd.toFixed(0)}°`:''}`;}
 let simReplay=null;
 function startSimReplay(){let h=0;const tick=()=>{if(!S.bat.open||Live.running){simReplay=null;return;}
   const tr=roomRayDistance(Math.PI/2-h*Math.PI/180),side=roomRayDistance(Math.PI/2-(h-90)*Math.PI/180);
@@ -287,9 +321,10 @@ $('sweep').onclick=()=>{
   S.sweep=[];S.sweepSource='sim';S.plan=null;S.corners=[];S.dirty=true;setMode('sim','Synthetic 5×4 m room, phone in the middle. Real detector, simulated echoes.');
   {const s0=simulateRoom({walls:[{distanceM:2.0,reflectivity:0.8}],noise:0.02,seed:7});
    const p0=echoProfile(s0.received,s0.reference,{directLag:s0.directLagSamples});
-   drawProfile(p0,'SIMULATED echo, wall at 2.00 m ground truth');
-   drawSpectrogram(s0.received,48000,s0.directLagSamples,p0.confidentDistanceM,'SIMULATED chirp + echo, wall 2.00 m');
-   showExp(materialGuess(s0.received,s0.reference,{directLag:s0.directLagSamples,echoDistanceM:p0.confidentDistanceM}),null,'SIMULATED');}
+   drawProfile(p0,'SYNTHETIC echo, wall at 2.00 m ground truth');
+   drawSpectrogram(s0.received,48000,s0.directLagSamples,p0.confidentDistanceM,'SYNTHETIC chirp + echo, wall 2.00 m');
+   drawCfar(cfarRange(s0.received,s0.reference,{directLag:s0.directLagSamples}),'SYNTHETIC echo, wall 2.00 m');
+   showExp(materialGuess(s0.received,s0.reference,{directLag:s0.directLagSamples,echoDistanceM:p0.confidentDistanceM}),null,'SYNTHETIC');}
   let i=0;const errs=[];
   const tick=()=>{
     for(let k=0;k<3&&i<72;k++,i++){
@@ -309,20 +344,24 @@ $('sweep').onclick=()=>{
   };tick();
 };
 $('doppler').onclick=()=>{
-  const r=trackMovingTarget({startM:3,velocityMps:-0.5,seconds:2});
-  S.track=r.samples.map(s=>({t:s.t,distanceM:s.distanceM}));S.trackSource='sim';drawTrack();
-  const last=r.samples[r.samples.length-1],eta=contactEtaSec(r,last.distanceM);
-  setMode('sim');setBig(last.distanceM,`SIMULATED walker · ${r.velocityMps} m/s ${r.state}${eta!=null?` · contact in ${eta.toFixed(1)} s`:''}`);
-  out.textContent=`Moving target (synthetic): ${r.samples.length} chirps, velocity ${r.velocityMps} m/s (${r.state}, truth -0.5), residual ${r.residualM} m.`+(eta!=null?` Closing: contact in ${eta} s.`:'');
+  resetKT();S.track=[];S.trackSource='sim';
+  for(let k=0;k<=25;k++){const t=k*0.1,d=3-0.5*t,sm=simulateRoom({walls:[{distanceM:d,reflectivity:0.8}],noise:0.02,seed:40+k});
+    const cf=cfarRange(sm.received,sm.reference,{directLag:sm.directLagSamples}),ds=cf.detections.map(x=>x.distanceM);
+    if(ds.length)S.track.push({t,distanceM:Math.min(...ds)});ktStep(t,ds);if(k===25)drawCfar(cf,'SYNTHETIC walker, last frame');}
+  drawTrack();const last=KT.hist.at(-1),eta=contactEtaSec({state:'approaching',velocityMps:last.rate},last.range);
+  setMode('sim');setBig(last.range,`SYNTHETIC walker · range rate ${last.rate.toFixed(2)} m/s${eta!=null?` · contact in ${eta.toFixed(1)} s`:''}`);
+  out.textContent=`Moving target (SYNTHETIC): 26 chirps through CFAR + Kalman. Filtered range rate ${last.rate.toFixed(3)} ± ${(2*last.sigmaRate).toFixed(3)} m/s (truth -0.500), range ${last.range.toFixed(3)} m (truth 1.750).`+(eta!=null?` Closing: contact in ${eta.toFixed(1)} s.`:'')+(KT.lastGesture?` Gesture: ${KT.lastGesture.g}.`:'');
 };
 
 // ---------------- experimental: material + reverb volume ----------------
 const rtReads=[];
 function medianRt(){if(rtReads.length<3)return null;const a=[...rtReads].sort((x,y)=>x-y);return a[a.length>>1];}
-function showExp(mat,rt,src){const parts=[];
-  if(mat&&mat.label!=='unknown')parts.push(`<b>EXPERIMENTAL</b> surface guess (${src}): ${mat.label}, confidence ${(mat.confidence*100).toFixed(0)}%. ${mat.reason}`);
+function showExp(mat,rt,src,cls=null){const parts=[];
+  if(mat&&mat.label!=='unknown'&&!(cls&&cls.confidence!=null))parts.push(`<b>EXPERIMENTAL</b> surface guess (${src}): ${mat.label}, confidence ${(mat.confidence*100).toFixed(0)}%. ${mat.reason}`);
   if(rt!=null){const v=sabineVolumeRange(rt);parts.push(`<b>ESTIMATE</b> reverb RT60 ≈ ${rt.toFixed(2)} s, so room volume is roughly ${v.minM3.toFixed(0)}–${v.maxM3.toFixed(0)} m³ (${v.assumptions})`);}
   else if(src==='LIVE')parts.push('Reverb: need ≥3 clean decays for an RT60 estimate.');
+  if(cls&&cls.confidence!=null)parts.push(`<b>EXPERIMENTAL</b> material class (${src==='LIVE'?'uncalibrated':'synthetic-trained'}): ${cls.label} ${(cls.confidence*100).toFixed(0)}%`);
+  if(src==='LIVE'&&MM.last)parts.push(`<b>EXPERIMENTAL</b> micro-motion at tracked range: ${MM.last.detected?`periodic micro-motion ${MM.last.freqHz} Hz, ${MM.last.amplitudeMm} mm`:MM.last.reason} (score ${MM.last.score})`);
   $('exp').innerHTML=parts.join('<br>');}
 // ---------------- camera overlay (AR) ----------------
 let arStream=null;
@@ -336,26 +375,52 @@ $('arBtn').onclick=async()=>{$('ar').style.display='block';$('arSub').textConten
   catch(err){$('arSub').textContent='Camera/mic unavailable: '+err.message;}};
 $('arClose').onclick=()=>{$('ar').style.display='none';if(arStream){arStream.getTracks().forEach(t=>t.stop());arStream=null;}$('arVideo').srcObject=null;};
 
+// ---------------- CFAR panel ----------------
+const fcv=$('cfar'),fctx=fcv.getContext('2d');
+function drawCfar(res,label){const W=720,H=200,L=40,B=20,maxM=6,dbMin=-80;fctx.clearRect(0,0,W,H);
+  const x=d=>L+d/maxM*(W-L-10),y=db=>H-B-(Math.max(dbMin,Math.min(0,db))-dbMin)/-dbMin*(H-B-12);
+  fctx.strokeStyle=C.line;fctx.fillStyle=C.dim;fctx.font='11px system-ui';
+  for(let d=0;d<=maxM;d++){fctx.beginPath();fctx.moveTo(x(d),10);fctx.lineTo(x(d),H-B);fctx.stroke();fctx.fillText(d+' m',x(d)-8,H-5);}
+  for(const db of [0,-20,-40,-60,-80])fctx.fillText(db+' dB',2,y(db)+4);
+  const line=(key,col,dash)=>{fctx.strokeStyle=col;fctx.setLineDash(dash||[]);fctx.lineWidth=1.6;fctx.beginPath();let pen=false;
+    for(const v of res.view){const val=v[key];if(val==null){pen=false;continue;}pen?fctx.lineTo(x(v.distanceM),y(val)):fctx.moveTo(x(v.distanceM),y(val));pen=true;}fctx.stroke();fctx.setLineDash([]);fctx.lineWidth=1;};
+  line('powerDb',C.accent);line('thresholdDb',C.direct,[5,4]);
+  for(const d of res.detections){fctx.strokeStyle=fctx.fillStyle=C.ok;fctx.beginPath();fctx.moveTo(x(d.distanceM),y(d.relDb));fctx.lineTo(x(d.distanceM),H-B);fctx.stroke();
+    fctx.fillText(`${d.distanceM.toFixed(2)} m · Q ${d.qualityDb.toFixed(0)} dB`,x(d.distanceM)+3,Math.max(22,y(d.relDb)-4));}
+  $('cfarLabel').textContent=`— ${label} · ${res.detections.length} detection${res.detections.length===1?'':'s'}`;}
+let matModel=null;setTimeout(()=>{try{matModel=materialBenchmark(chirp({}),{train:15,test:1}).model;}catch{}},1500);
+function classify(seg,ref,sr,temp,directLag,d){if(!matModel||d==null||$('wave').value!=='chirp')return null;
+  try{return classifyMaterial(materialFeatures(seg,ref,{sampleRate:sr,tempC:temp,directLag,echoDistanceM:d}),matModel);}catch{return null;}}
+const REC={on:false,frames:[]};
+$('labRecord').onclick=()=>{REC.on=!REC.on;if(REC.on)REC.frames=[];$('labRecord').textContent=REC.on?`Stop recording (${REC.frames.length})`:`Record live frames (${REC.frames.length} saved)`;
+  $('labOut').textContent=REC.on?'Recording LIVE CFAR frames from the live sweep… start Live sweep if it is not running.':`Recorded ${REC.frames.length} LIVE frames. Export sequence saves them; Replay reruns them as RECORDED.`;};
+const lab=initLab({$,getLiveRecording:()=>!REC.on&&REC.frames.length?REC:null});
+for(const [k,v] of Object.entries(SCENARIOS)){const o=document.createElement('option');o.value=k;o.textContent=v.label;$('labScenario').appendChild(o);}
+// micro-motion + SLAM live state
+const MM={segs:[],n:0,last:null};let liveSlam=null,liveSlamPlan=null;S.pose=null;
+function makeRef(sr){const w=$('wave').value;if(w==='chirp')return chirp({sampleRate:sr});const r=codedWaveform({type:w,sampleRate:sr});r.__coded=true;return r;}
+
 // ---------------- live continuous stream: sweep + track + bat-vision ----------------
 const Live={running:false};const PERIOD=0.5;
 function onOrient(e){const h=headingFromOrientation(e);if(h!=null){S.heading=h;if(S.view!=='plan')S.dirty=true;}}
-async function startLive(){
+async function startLive({tx=true,mode='sweep'}={}){
   const ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume(); // create inside the tap (iOS unlock)
   let gyro='none';
   try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){
       gyro=(await DeviceOrientationEvent.requestPermission())==='granted'?'ok':'denied';}else if(window.DeviceOrientationEvent)gyro='ok';}catch{gyro='denied';}
   if(gyro==='ok'){addEventListener('deviceorientationabsolute',onOrient);addEventListener('deviceorientation',onOrient);}
   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-  await ac.resume();const sr=ac.sampleRate,ref=chirp({sampleRate:sr});
+  await ac.resume();const sr=ac.sampleRate,ref=mode==='bisRx'?Object.assign(codedWaveform({type:'zc',sampleRate:sr}),{__coded:true}):makeRef(sr);
+  try{const st=stream.getAudioTracks()[0].getSettings();$('micSettings').textContent=`mic reported: echoCancellation=${st.echoCancellation} · noiseSuppression=${st.noiseSuppression} · autoGainControl=${st.autoGainControl} · ${st.sampleRate||sr} Hz · waveform ${mode==='bisRx'?'Zadoff-Chu (bistatic receive)':$('wave').value} (audible 4–10 kHz)`;}catch{}
   const buf=ac.createBuffer(1,Math.round(sr*PERIOD),sr);buf.getChannelData(0).set(ref);
   const player=ac.createBufferSource();player.buffer=buf;player.loop=true;player.connect(ac.destination);
   const ringLen=sr*3,ring=new Float32Array(ringLen);let abs=0;
   const src=ac.createMediaStreamSource(stream),proc=ac.createScriptProcessor(4096,1,1);
   proc.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);for(let i=0;i<d.length;i++)ring[(abs+i)%ringLen]=d[i];abs+=d.length;};
-  src.connect(proc);proc.connect(ac.destination);player.start();
+  src.connect(proc);proc.connect(ac.destination);if(tx)player.start();
   const read=(start,len)=>{const o=new Float32Array(len);for(let i=0;i<len;i++)o[i]=ring[(start+i)%ringLen];return o;};
   let lastOnset=-1e12;const t0=performance.now();
-  Object.assign(Live,{running:true,ac,stream,player,src,proc,gyro,sr,
+  Object.assign(Live,{running:true,ac,stream,player,src,proc,gyro,sr,mode,
     timer:setInterval(()=>{
       const Wn=Math.round(sr*PERIOD*2);if(abs<Wn)return;const wStart=abs-Wn,win=read(wStart,Wn);
       for(const o of findChirpOnsets(win,ref,{sampleRate:sr,periodSec:PERIOD,tailSec:0.45})){
@@ -363,15 +428,24 @@ async function startLive(){
         const pre=Math.round(0.01*sr),long=read(absO-pre,Math.round(0.44*sr)),seg=long.subarray(0,Math.round(0.3*sr));
         const temp=+$('temp').value,cal=+$('cal').value,r=liveRead(seg,ref,{sampleRate:sr,tempC:temp,cal});
         try{const rt=rt60Estimate(long,ref,{sampleRate:sr,directLag:r.directLag});if(rt!=null){rtReads.push(rt);if(rtReads.length>9)rtReads.shift();}}catch{}
-        onLiveRead(r,seg,sr,(performance.now()-t0)/1000,temp,ref);}
+        seg.__coded=ref.__coded;onLiveRead(r,seg,sr,(performance.now()-t0)/1000,temp,ref);}
     },200)});
   $('liveSweep').textContent='Stop live sweep';setMode('live',gyro==='ok'?'Rotate slowly in place, phone pointed at the walls. ~2 chirps/s.':'No gyro heading here: range, tracking and bat-vision are live; the 3D map needs a phone with orientation.');
   if(S.sweepSource!=='live'){S.sweep=[];S.sweepSource='live';S.plan=null;S.corners=[];}
-  S.track=[];S.trackSource='live';S.dirty=true;
+  S.track=[];S.trackSource='live';S.dirty=true;resetKT();MM.segs=[];MM.n=0;MM.last=null;liveSlam=null;liveSlamPlan=null;S.pose=null;
 }
 function onLiveRead(r,seg,sr,t,temp,ref){
+  let cf=null;try{cf=cfarRange(seg,ref,{sampleRate:sr,tempC:temp,directLag:r.directLag});drawCfar(cf,Live.mode==='bisRx'?'LIVE bistatic receive':'LIVE');}catch{}
+  const dets=cf?cf.detections.map(d=>d.distanceM):[];ktStep(t,dets);
+  if(REC.on&&cf){REC.frames.push({t:Math.round(t*1000)/1000,detections:cf.detections.map(d=>({distanceM:d.distanceM,qualityDb:d.qualityDb})),view:cf.view.filter((_,i)=>i%2===0).map(v=>[Math.round(v.distanceM*1000)/1000,Math.round(v.powerDb*10)/10,v.thresholdDb==null?null:Math.round(v.thresholdDb*10)/10])});$('labRecord').textContent=`Stop recording (${REC.frames.length})`;}
+  MM.segs.push(seg);if(MM.segs.length>60)MM.segs.shift();MM.n++;
+  const kl=KT.hist.at(-1);
+  if(MM.n%10===0&&MM.segs.length>=32&&kl&&kl.state==='confirmed'&&Math.abs(kl.rate)<0.1){try{MM.last=detectPeriodicMotion(slowTimePhase(MM.segs.slice(-40),ref,{sampleRate:sr,tempC:temp,rangeM:kl.range}).displacementM,{frameRate:1/PERIOD});}catch{}}
+  if(S.plan&&S.heading!=null&&r.distanceM!=null){if(liveSlamPlan!==S.plan){liveSlam=createSlam(S.plan.polygon,{seed:7});liveSlamPlan=S.plan;}S.pose=liveSlam.step(S.heading,r.distanceM);S.dirty=true;}
+  if(Live.mode==='bisRx'){const D=parseFloat($('bisD').value);const ex=r.distanceM!=null?2*r.distanceM:null;
+    $('labOut').textContent=ex==null?'LIVE bistatic receive: direct A→B beacon locked; no confident reflected path yet.':`LIVE bistatic receive: excess path (reflected − direct) ${ex.toFixed(2)} m, clock-free.`+(Number.isFinite(D)&&D>0?` With A–B = ${D.toFixed(2)} m: path sum ${(D+ex).toFixed(2)} m; wall ${bistaticEllipse(D,ex).semiMinorM?.toFixed(2)} m if parallel to the A–B line (approximate).`:' Enter the A–B tape distance for the ellipse.');}
   let mat=null;try{mat=materialGuess(seg,ref,{sampleRate:sr,tempC:temp,directLag:r.directLag,echoDistanceM:r.distanceM});}catch{}
-  showExp(mat,medianRt(),'LIVE');updateAr(r,mat);
+  showExp(mat,medianRt(),'LIVE',classify(seg,ref,sr,temp,r.directLag,r.distanceM));updateAr(r,mat);
   drawProfile(r.profile,'LIVE stream');
   drawSpectrogram(seg,sr,r.directLag,r.distanceM,'LIVE chirp + echo',temp);
   setBig(r.distanceM,`LIVE · ${r.profile.confidence}${r.distanceM==null?' (not claiming a distance)':''}${S.heading!=null?` · heading ${S.heading.toFixed(0)}°`:''}`);
@@ -386,9 +460,18 @@ function onLiveRead(r,seg,sr,t,temp,ref){
 function stopLive(){if(!Live.running)return;clearInterval(Live.timer);try{Live.player.stop();}catch{}
   Live.proc.disconnect();Live.src.disconnect();Live.stream.getTracks().forEach(t=>t.stop());Live.ac.close();
   removeEventListener('deviceorientationabsolute',onOrient);removeEventListener('deviceorientation',onOrient);
-  Live.running=false;S.heading=null;S.dirty=true;$('liveSweep').textContent='Live sweep (rotate slowly)';
+  Live.running=false;S.heading=null;S.dirty=true;$('liveSweep').textContent='Live sweep (rotate slowly)';$('bisRx').textContent='Bistatic receive (phone B)';
   const n=S.sweep.length;out.textContent=`Live sweep stopped: ${n} confident wall points${S.plan?`, floor plan ${S.plan.widthM.toFixed(2)} × ${S.plan.depthM.toFixed(2)} m (live, experimental, not tape-verified)`:''}.`;
   if(S.bat.open&&!simReplay)startSimReplay();}
+let bisTx=null;
+$('bisTx').onclick=()=>{if(bisTx){bisTx.close();bisTx=null;$('bisTx').textContent='Bistatic transmit (phone A)';return;}
+  const ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume();const sr=ac.sampleRate,code=codedWaveform({type:'zc',sampleRate:sr});
+  const buf=ac.createBuffer(1,Math.round(sr*PERIOD),sr);buf.getChannelData(0).set(code);const pl=ac.createBufferSource();pl.buffer=buf;pl.loop=true;pl.connect(ac.destination);pl.start();
+  bisTx=ac;$('bisTx').textContent='Stop transmitting';$('labOut').textContent='LIVE bistatic transmit: Zadoff-Chu beacon every 0.5 s (audible 4–10 kHz). On phone B open '+location.href.split('#')[0]+'#bistatic and tap "Bistatic receive".';};
+$('bisRx').onclick=async()=>{if(Live.running){stopLive();return;}try{await startLive({tx:false,mode:'bisRx'});$('bisRx').textContent='Stop receiving';}catch(err){$('labOut').textContent='Receive unavailable: '+err.message;}};
+if(location.hash==='#bistatic')setTimeout(()=>$('bisRx').scrollIntoView(),300);
+$('ar').addEventListener('click',e=>{if(e.target.id==='arClose'||!arStream)return;const d=$('arDist').textContent,pin=document.createElement('div');
+  pin.textContent='📍 '+d;pin.style.cssText=`position:absolute;left:${e.clientX}px;top:${e.clientY}px;transform:translate(-50%,-100%);color:#fff;font:700 1.1rem system-ui;text-shadow:0 1px 6px #000;pointer-events:none`;$('ar').appendChild(pin);});
 $('liveSweep').onclick=async()=>{if(Live.running){stopLive();return;}
   try{await startLive();}catch(err){out.textContent='Live sweep unavailable: '+err.message+'. The synthetic sweep still runs the full detector.';}};
 
@@ -436,7 +519,7 @@ $('live').onclick=async()=>{
         copyBtn.disabled=false;copyBtn.textContent='Copy preflight report ('+report.verdict.toUpperCase()+')';
         profiles.forEach((p,k)=>{if(k<profiles.length-1){waterfallRows.push(p);}});
         drawProfile(profiles[profiles.length-1],'LIVE chirp 5/5 (rows above: all 5)');
-        try{drawSpectrogram(lastSeg,sr,lastDirect,profiles[profiles.length-1].confidentDistanceM,'LIVE chirp 5/5',temp);}catch{}
+        try{drawSpectrogram(lastSeg,sr,lastDirect,profiles[profiles.length-1].confidentDistanceM,'LIVE chirp 5/5',temp);drawCfar(cfarRange(lastSeg,ref,{sampleRate:sr,tempC:temp,directLag:lastDirect}),'LIVE preflight chirp 5/5');}catch{}
         try{const rts=profiles.map((p,k)=>rt60Estimate(recorded.slice(k*spacing,(k+1)*spacing),ref,{sampleRate:sr,directLag:p.directLag})).filter(v=>v!=null);
           rtReads.length=0;rtReads.push(...rts);
           showExp(materialGuess(lastSeg,ref,{sampleRate:sr,tempC:temp,directLag:lastDirect,echoDistanceM:profiles[profiles.length-1].confidentDistanceM}),medianRt(),'LIVE');}catch{}
