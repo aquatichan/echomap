@@ -1,27 +1,26 @@
 # Demo script (2:30; Tech 35 / Innovation 25 / Polish 25 / Presentation 15)
 
-## Preflight (before recording, on the phone at https://aquatichan.github.io/echomap)
-- Volume max, quiet room, flat wall 1–3 m away, tape measure on the floor.
-- Type the tape distance and tap **Live chirp ×5 (preflight)**. You want PASS on screen; if MARGINAL/FAIL, move closer to a flatter wall.
-- Tap **Live sweep** once: allow mic + motion (iOS). Check the "mic reported: echoCancellation=false…" line.
-  Do one full slow turn and confirm points land in the 3D echo view.
-- Walk toward the phone once: the track graph should say "track confirmed … range rate −0.x m/s" and "gesture: APPROACH".
-- Fallback for any live shot that misbehaves: the SYNTHETIC version of the same view, clearly labelled.
+## Before recording (2 minutes, on the phone at https://aquatichan.github.io/echomap)
+- Safari or Chrome (not an in-app browser). Volume max, silent mode off, a quiet room.
+- **Preflight tab:** tape a flat wall at 1.5–2 m, type the distance, tap **Preflight ×5**.
+  You want PASS. If it says DEGRADED (clipping), turn the volume down one step and retry.
+- **Sonar tab:** tap **Find the void**, allow mic + motion. Face the wall and wait for **LOCKED**.
+  Do one slow full turn in a room with an open doorway; the void card should point at the doorway.
+- Fallback for any live shot that misbehaves: **Try synthetic room**, clearly labelled SYNTHETIC.
 
 ## Script
-0:00 **Hook: bat-vision.** Dark room. Tap Bat-vision, then Live sweep: green wavefronts, wall arcs flash, labels float.
-     "No LiDAR, no hardware, no ML. Plain signal processing on any phone."
-0:15 **3D echo view assembles.** Rotate slowly in place; columns build up around you, then it auto-rotates.
-     (Backup: Synthetic room sweep → 5×4 m room, SYNTHETIC.)
-0:40 **Live tape-measure PASS.** Tape on floor, tap Live chirp ×5: median + "PASS, tape error X cm".
+0:00 **Hook, lights off.** "Trapped, dark, no signal. All you have is the phone in your pocket."
+     Tap **Bat-vision**: green wavefronts go out, wall arcs flash back.
+0:15 **Find the void.** Turn slowly in the dark. The scope fills in, the coverage % climbs, and the
+     arrow swings to **OPENING → x m**, with **WALL x m** behind you. "That's the way out."
+0:45 **Trust the number.** Lights on, tape on the floor. Face the wall: the readout settles to
+     **LOCKED** at the tape distance. Preflight ×5 → **PASS**, tape error x cm.
      "That's the only live accuracy claim I make, and I measure it on camera."
-1:00 **Tracker follows.** Live sweep running, someone walks toward the phone and back: raw dots + Kalman line with ±2σ band,
-     "range rate −0.5 m/s · closing, contact in 3 s", gesture APPROACH then RETREAT.
-1:20 **CFAR adapts.** Point at the CFAR panel: the yellow threshold rides the noise floor and the green detection shows its quality in dB.
-     Lab → Run "No target": blank room, zero confirmed tracks, "maps a room: no".
-1:40 **Floor plan + spectrogram.** Floor plan tab (Wall A–D, W × D; SLAM pose ring if live). Scroll to the spectrogram:
-     chirp and echo, the same sweep shifted by τ = 2d/c.
-1:55 **Proof panel / Lab.** Coherent ×16 (+12.0 dB, weak echo emerges), Super-resolution (2 cm pair, naive merges),
-     Coded waveforms (second phone's ghost rejected). Terminal: `npm test` 70/70.
-2:15 **Limits + next.** "Audible chirp, not ultrasonic. Phone speakers aren't beams, so the 3D view is approximate.
-     Material and micro-motion are experimental. Next: two-phone bistatic in the wild." Close on bat-vision.
+1:10 **Honest near-field.** Walk up until the phone touches the wall: **TOO CLOSE**, not a fake number.
+1:20 **Floor plan.** Plan tab: Wall A–D, width × depth from the sweep.
+1:35 **Proof.** Lab tab: "Blank room maps nothing. Here's the table." No-target scenario: 0 confirmed
+     tracks, maps a room: no. Then Stack 16 chirps (+12 dB) and Two close walls (super-res).
+     Terminal: `node --test`, 81/81.
+2:00 **Story + limits.** "HOUND-class systems bring hardware to the rubble. EchoMap is survivor-side:
+     the phone you already have. Audible chirp, meters not tens of meters, a prototype, not a safety device."
+2:20 **Close on bat-vision.** "Your phone is a bat."

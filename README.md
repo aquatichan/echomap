@@ -1,14 +1,21 @@
 # EchoMap — your phone is a bat
+**Survivor-side acoustic void mapping. HOUND finds you; EchoMap helps you not need finding.**
+
 **Arbiter Hacks V1, General Track. Solo entry, Aaron Qin. Built Dec 18–20, 2026.**
 Live: https://aquatichan.github.io/echomap · Code: https://github.com/aquatichan/echomap
 
-EchoMap turns any phone into an active sonar, in the browser. It emits an **audible** 4–10 kHz
-chirp, records the room's answer, and runs a from-scratch DSP stack: matched filter, CFAR
-detection, Kalman tracking, coherent integration, super-resolution, coded waveforms, and an
-acoustic SLAM-lite. Distance comes from physics, not ML: `d = c·τ/2`.
+HOUND-class systems are responder-side: hardware brought *to* the rubble. EchoMap is
+survivor-side: the phone already in your pocket when the building comes down. Trapped, dark, no
+signal: it chirps, listens, and maps the space around you. Wall here, opening there, movement
+nearby. No hardware, no network, no ML download. Physics in a browser tab: `d = c·τ/2`.
 
-No hardware. No ML. No dependencies, no build step. **70 seeded tests.** Judges can run it on
-their own phone, and every number on screen is labelled **LIVE**, **RECORDED** or **SYNTHETIC**.
+**Try it:** open the live link on a phone (Safari/Chrome, not an in-app browser), volume max,
+stand 1.5–2 m from a flat wall, tap **Find the void**, and turn slowly in a full circle.
+The readout says **LOCKED** when it's steady. The void card points to the opening.
+
+Honest scope: the chirp is **audible** (4–10 kHz). Range is meters, not tens of meters. It's a
+prototype, not rescue-validated, and not a safety device. Every number on screen is labelled
+**LIVE**, **RECORDED** or **SYNTHETIC**. **81 seeded tests**, and the blank-room scenario maps nothing.
 
 ## Feature table
 | Feature | Status | Evidence |
@@ -133,7 +140,7 @@ reads may pump; use the 5-chirp preflight median. A structured interferer can pa
 
 ## Run it
 ```sh
-npm test       # 70/70
+npm test       # 81/81
 npm run demo   # http://localhost:8000. Synthetic modes and the Lab need no permissions.
 ```
 Live modes need HTTPS (GitHub Pages) or localhost, mic permission, and the volume up. On iOS the
