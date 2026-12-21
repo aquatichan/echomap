@@ -1,21 +1,28 @@
 # Demo script (2:30; Tech 35 / Innovation 25 / Polish 25 / Presentation 15)
 
-## Preflight (do this BEFORE recording, Sat night or Sun morning — not Sun evening)
-- Live mic needs a secure context: laptop `npm run demo` on localhost, or the
-  published GitHub Pages URL on the phone. A `file://` page will not get mic access.
-- Quiet room, volume max, flat wall 1–3 m away, tape measure already on the floor.
-- Enter the tape distance in the page first, then tap Live chirp once off-camera: it fires 5 chirps, reports median + spread, computes tape error + PASS/MARGINAL/FAIL verdict, and offers a one-tap "Copy preflight report" — paste that in chat, no transcribing. It auto-calibrates on the direct speaker→mic peak
-  (shows the latency it found, e.g. "auto-calibrated at 140 ms"), so no manual
-  offset should be needed; nudge calibration only if all 3 reads are off the same way.
-- If live reads are consistently wrong/no peaks on that device, switch device
-  (laptop ↔ phone) during preflight — do not discover this on camera Sunday night.
+## Preflight (before recording)
+- Open https://aquatichan.github.io/echomap on the phone (mic needs HTTPS). Volume max, quiet room.
+- Flat wall 1–3 m away, with a tape measure on the floor. Type the tape distance into the page and tap
+  **Live chirp ×5 (preflight)**. Note the verdict. PASS goes on camera; MARGINAL/FAIL, change spot or device first.
+- Tap **Live sweep** once off-camera. On iOS, allow motion + mic. Rotate a full turn slowly (~20 s)
+  and confirm points land on Radar / 3D room. If the gyro is denied, range, tracking and bat-vision still work live.
+- Backup for any shot that fails live: the SIMULATED version of the same view (clearly labeled).
 
 ## Script
-0:00 Hook, dark room, phone in hand: "No LiDAR, no hardware, no ML — plain signal processing on any phone. Bats do it for free. Watch."
-0:10 Synthetic sweep full-screen: polar map draws the 5×4 m room, error stats appear.
-0:40 Whiteboard/overlay 20s: chirp 4→10 kHz, matched filter, peak = echo, d=c·τ/2.
-1:00 LIVE: tape measure to wall (show number, type it into the page), tap Live chirp — show the echo-profile radar peak + waterfall stripe landing near the tape number, verdict on screen.
-     If live misses on camera, keep it in — adjust calibration, retry once. Honesty > polish.
-1:45 Terminal: npm test 18/18, then the 240-trial sweep result (synthetic, labeled).
-2:05 Doppler button: moving target velocity + room reconstruction (5×4 m recovered).
-2:20 Limits + next: device-dependent, not safety/navigation; ESP32 node next.
+0:00 **Hook.** Dark room, phone in hand, tap **Bat-vision**, tap **Live sweep**. Green rings pulse out, wall arcs
+     flash, distance labels float. "No LiDAR, no hardware, no ML. Plain signal processing on any phone."
+0:15 **3D room assembles.** Close bat-vision, open the **3D room** tab and rotate slowly in place. Wall columns
+     pile up around you; stop and let it auto-rotate. (If live is sparse, run **Synthetic room sweep**:
+     a 5×4 m room builds, labeled SIMULATED.)
+0:45 **Tape-measure verdict.** Point at the wall with the tape on the floor, tap **Live chirp ×5**: big median number,
+     **PASS** plus the tape error on screen. "That's the only live accuracy claim I make, and I measure it on camera."
+1:10 **Floor plan.** Open the **Floor plan** tab: Wall A–D distances, corners, width × depth.
+     (Synthetic: 5.02 × 4.02 m vs truth 5 × 4.)
+1:25 **Spectrogram.** Scroll to the spectrogram: the 4→10 kHz chirp and its echo, the same sweep shifted by τ = 2d/c.
+     "Matched filter finds that shift. d = c·τ/2."
+1:45 **Doppler walk.** Live sweep running, someone walks toward the phone (or the phone moves toward the wall):
+     range-vs-time graph slopes down, "−0.4 m/s approaching · contact in 3.1 s". Synthetic button as backup.
+2:05 **Proof panel.** Terminal `npm test` 28/28 (floor plan ±0.3 m, spectrogram, ring timing, noise refuses to
+     fabricate), then the proof panel: synthetic stats labeled simulated-only.
+2:20 **Limits.** Phone speaker isn't a beam, gyro drifts, accuracy is device-dependent; not a safety device.
+     "Bats do it for free. So can your phone."

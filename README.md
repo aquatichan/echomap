@@ -1,44 +1,78 @@
-# EchoMap — your phone is a bat 🦇
+# EchoMap — your phone is a bat
 **Arbiter Hacks V1, General Track. Solo entry, Aaron Qin. Built Dec 18–20, 2026.**
+Live: https://aquatichan.github.io/echomap · Code: https://github.com/aquatichan/echomap
 
 Bats measure the world with echoes. EchoMap does it with the speaker and microphone
-already in your phone: it emits a 4–10 kHz frequency-swept chirp, records the room's
+already in your phone. It emits a 4–10 kHz frequency-swept chirp, records the room's
 answer, and runs a from-scratch FFT matched filter to find each echo's delay.
-Distance is physics, not ML: `d = c·τ/2`, with `c` corrected for air temperature.
-Rotate slowly and successive chirps sweep a polar map of the walls around you.
+Distance comes from physics, not ML: `d = c·τ/2`, with `c` corrected for air temperature.
+Rotate slowly and the gyro-tagged chirps build a 3D room and a floor plan.
 
-## What's actually here
-- `src/dsp.mjs` — Hann-windowed chirp synthesis, iterative radix-2 FFT (forward/inverse),
-  FFT cross-correlation matched filter, peak picking with parabolic sub-sample
-  interpolation, temperature-corrected speed of sound. Zero dependencies.
-- `src/sim.mjs` — deterministic synthetic room (direct path + wall echoes with
-  spreading loss + seeded noise) and rectangular-room ray geometry for ground truth.
-- `index.html` — zero-build demo: synthetic 72-angle room sweep through the real
-  detector, plus live mode (WebAudio chirp + mic capture, echo cancellation off, direct-path
-  auto-calibration so unknown device audio latency cancels out).
-- `src/track.mjs` — Doppler-by-ranging (repeated chirps → least-squares velocity,
-  approaching/receding/stationary), polar-sweep room reconstruction, coherent
-  multi-chirp correlation averaging.
-- `test/` — 18 tests, `node --test`.
+No hardware, no ML, no install, zero dependencies. Judges can run it on their own phone.
 
-## Measured (synthetic only — read this before quoting numbers)
-240 simulated single-wall trials (0.6–4.0 m, noise, 40 seeds): 240/240 detected
-within 10 cm; p90 error 1.2 cm. These are simulated echoes with known ground truth,
-**not** live-phone accuracy. Live accuracy depends on speaker/mic response, audio
-latency (direct-path auto-calibration + manual offset), room multipath, and noise. EchoMap is a
-prototype, not a navigation, accessibility, or safety device.
+## What you can do on the page
+| Mode | What it shows |
+|---|---|
+| **Live sweep** | Chirps every 0.5 s while you rotate. Each confident read is pinned at its gyro heading. Feeds the radar, **3D room** (orbit/pinch), **floor plan** (Wall A–D, corners, width × depth), the range-vs-time graph (velocity, "contact in X s"), spectrogram, and echo profile. |
+| **Bat-vision** | Full-screen night-vision sonar. A wavefront ring expands at c (slowed ×60, as stated on screen), wall arcs flash when the echo returns, and distance labels mark the detected peaks. Runs on live chirps, or as a SIMULATED replay. |
+| **Live chirp ×5 (preflight)** | 5 chirps, median read, tape-measure error, PASS/MARGINAL/FAIL verdict, one-tap copy report. This is the only live-accuracy claim EchoMap makes. |
+| **Synthetic room sweep / moving target** | The same detector on simulated echoes with known ground truth, labeled SIMULATED. |
+
+## How it works
+```
+ speaker ── chirp 4→10 kHz, 50 ms, Hann ──► room ──► mic (echoCancellation/NS/AGC off)
+                                                        │ continuous ring buffer
+                                                        ▼
+            matched filter: IFFT( FFT(rec) · conj(FFT(chirp)) )   ← radix-2 FFT, from scratch
+                                                        │
+                 strongest peak = direct speaker→mic path  → cancels unknown audio latency
+                 next peaks      = echoes, τ = lag − direct lag, d = c·τ/2
+                                                        │
+                 confidence gate: echo peak ≥10× noise floor, else "uncertain" (no number)
+                                                        │
+      ┌──────────────┬──────────────┬───────────────┬──────────────┬───────────────┐
+   profile +      gyro heading →   rotated-rect fit  range vs time   spectrogram
+   waterfall      sweep points     → Wall A–D,      → least-squares  (direct vs echo
+                  → 3D room        corners, W × D    velocity, ETA    sweeps)
+```
+**Matched filter math.** For transmitted chirp `s(t)` and recording `r(t)`, the
+cross-correlation `R(τ) = Σ r(t)·s(t−τ)` peaks wherever a delayed copy of `s` is present.
+Computing it in the frequency domain (`R = IFFT(FFT(r)·FFT(s)*)`) is O(N log N). A
+4→10 kHz sweep compresses to a pulse about 1/6 kHz ≈ 0.17 ms wide, or about 3 cm of range.
+Parabolic interpolation gives sub-sample peak positions.
+
+**Files**
+- `src/dsp.mjs`: chirp, FFT, matched filter, peak picking, direct-path auto-calibration, 5-chirp median, echo profile + confidence gate, preflight report.
+- `src/scene.mjs`: gyro heading (iOS/Android), wrap-safe sweep binning, rotated-rectangle floor-plan fit, corner detection, 3D orbit projection, bat-vision wavefront timing, spectrogram, contact ETA, continuous-stream chirp onsets.
+- `src/track.mjs`: Doppler-by-ranging velocity, room reconstruction, coherent averaging.
+- `src/sim.mjs`: deterministic synthetic room (direct + echoes + spreading loss + noise).
+- `index.html`: the whole app. Canvas only, no build step.
+- `test/`: **28 tests**, `node --test`.
+
+## Honesty: synthetic vs live
+- **Synthetic** (labeled SIMULATED in the UI): 240 single-wall trials (0.6–4.0 m, noise,
+  40 seeds), 240/240 within 10 cm, p90 error 1.2 cm. Floor-plan fit recovers a 5×4 m room
+  within 0.3 m, including when the room is rotated 25° and the phone is off-centre.
+  These are simulated echoes with known ground truth, **not** phone accuracy.
+- **Live** (labeled LIVE): accuracy depends on the speaker/mic, room multipath, and noise.
+  The only live number we stand behind is the on-page preflight verdict against a tape
+  measure. Every live read must pass the confidence gate, or the page shows *uncertain*.
+- **Live 3D / floor plan are experimental.** A phone speaker is not a narrow beam, so the
+  nearest echo is not always in the direction the phone points. Points sit at the gyro
+  heading, which is drift-prone and only an approximation when the phone is upright.
+- Prototype. Not a navigation, accessibility, medical, or safety device.
 
 ## Run it
 ```sh
-npm test
-npm run demo   # http://localhost:8000 — synthetic sweep needs no permissions;
-               # live mode needs mic permission + volume up
+npm test       # 28/28
+npm run demo   # http://localhost:8000. Synthetic modes need no permissions.
 ```
+Live modes need a secure context (localhost or GitHub Pages), mic permission, and the
+volume up. On iOS the gyro permission is requested when you tap Live sweep.
 
 ## Why
-LiDAR is a $500 sensor. A chirp is free. Acoustic ranging is how bats, dolphins, and
-parking sensors see — EchoMap asks how far a browser, honest DSP, and a calibration
-constant can get. Next: ESP32
-ultrasonic-free node for through-door presence, orientation-fused room reconstruction.
+LiDAR is a $500 sensor; a chirp costs nothing. Acoustic ranging is how bats, dolphins, and
+parking sensors see. EchoMap asks how far a browser, honest DSP, and a calibration
+constant can get.
 
 AI disclosure: see DISCLOSURE.md.
