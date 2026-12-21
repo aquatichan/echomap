@@ -30,8 +30,8 @@ auto-calibrating on the direct speaker→mic path.
 - **Under the hood:** adaptive detection (CFAR), a Kalman tracker for movement, chirp stacking
   (+12 dB), super-resolution, coded pings, room reverb (RT60), self-location (SLAM-lite) and
   two-phone ranging, all replayable in the Lab with seeded ground truth.
-- **Real-phone guards:** mic clipping lowers the chirp volume automatically and marks reads
-  DEGRADED; the browser's actual echo-cancellation/noise/auto-gain settings are read back and
+- **Real-phone guards:** mic clipping marks reads DEGRADED with a
+  "volume down one step" hint; the browser's actual echo-cancellation/noise/auto-gain settings are read back and
   flagged; the speed of sound is temperature-corrected.
 
 ## How we built it

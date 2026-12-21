@@ -826,10 +826,9 @@ function onLiveRead(r,seg,sr,t,temp,ref){
   drawProfile(r.profile,'LIVE stream');
   drawSpectrogram(seg,sr,r.directLag,r.distanceM,'LIVE chirp + echo',temp);
   setBig(r.distanceM,`LIVE · ${r.profile.confidence}${r.distanceM==null?' (not claiming a distance)':''}${S.heading!=null?` · heading ${S.heading.toFixed(0)}°`:''}`);
-  if(clip.clipped&&Live.txGain&&Live.txGain.gain.value>0.3){Live.txGain.gain.value=Math.max(0.3,Live.txGain.gain.value*0.7);}
   Live.reads.push(r.distanceM);if(Live.reads.length>20)Live.reads.shift();const stb=stability(Live.reads);setStab(stb);
   if(r.distanceM!=null&&!clip.clipped){if(stb.state==='LOCKED'){$('big').textContent=stb.medianM.toFixed(2)+' m';}else $('big').classList.add('unc');}
-  if(clip.clipped&&r.distanceM!=null){$('bigLbl').textContent=`DEGRADED · mic clipped — chirp volume auto-lowered to ${Math.round((Live.txGain?Live.txGain.gain.value:1)*100)}%; lower phone volume if it persists`;$('big').classList.add('unc');}
+  if(clip.clipped&&r.distanceM!=null){$('bigLbl').textContent='DEGRADED · mic clipped on the direct sound — try one volume step down';$('big').classList.add('unc');}
   if(r.distanceM==null&&r.tooClose){$('big').textContent='< 0.3 m';$('bigLbl').textContent='TOO CLOSE · blind zone under 0.3 m — step back';$('bigSub').textContent='LIVE · the echo is merging with the speaker→mic sound. Back off to 0.5 m or more for a reading.';}
   speak(r.distanceM);
   if(r.distanceM!=null){
