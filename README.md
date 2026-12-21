@@ -79,6 +79,40 @@ accumulated gyro drift directly.
 `src/micromotion.mjs` · `src/slam.mjs` · `src/bistatic.mjs` · `src/scene.mjs` geometry, 3D,
 bat-vision, spectrogram · `src/track.mjs` · `src/sim.mjs` · `src/lab-ui.mjs` · `index.html`.
 
+## Engine: signal chain and real-device hardening
+
+```
+speaker: Hann chirp 4-10 kHz, 50 ms (audible)
+   -> room -> mic (getUserMedia, EC/NS/AGC requested OFF; granted settings read back)
+   -> chirp onsets (continuous mode) / fixed 350 ms slots (preflight)
+   -> FFT matched filter -> direct-path calibration (cancels unknown audio latency)
+   -> clipping check on the direct path
+   -> echo profile + confidence gate (peak >= 10x noise floor)
+   -> nearest strong peak (>= 50% of strongest; reverb bumps rejected)
+   -> blind-zone check (< 0.3 m -> TOO CLOSE, no number)
+   -> CA-CFAR + Kalman tracker (live)   |   5-chirp robust summary (preflight)
+   -> d = c(T) * tau / 2, c from the temperature field
+```
+
+| Guard | What it prevents | Regression test |
+| --- | --- | --- |
+| Preflight uses the sweep's nearest-strong-peak rule | reverb collapse (old rule read 0.50-1.14 m on a 2.20 m wall) | `robust.test.mjs` heavy-reverb scene |
+| Quality-weighted median + MAD outlier rejection, effective N, rejects named in the report | garbage chirps sinking the median | `robust.test.mjs` 2 garbage + 3 good |
+| Direct-path clipping -> DEGRADED + "volume down" | trusting a saturated calibration peak | `robust.test.mjs` clipped direct path |
+| Granted EC/NS/AGC read back; amber warning if any is still on | silently trusting requested settings | `robust.test.mjs` settings check |
+| Temperature field feeds c(T) everywhere; preflight shows the correction | ~0.17 %/°C range bias | `robust.test.mjs` 30 °C vs 10 °C |
+| Blind zone < 0.3 m -> TOO CLOSE | fake 0.30 m reading with the phone touching a wall | `scene.test.mjs` touching-wall test |
+
+**Measured vs synthetic.** Every number in the tests is synthetic, seeded ground truth. In
+headless Chrome with a fake mic file (an echo at 1.80 m plus reverb), live mode and preflight
+both read 1.80 m confident and preflight PASSes against a 1.80 m tape. Measured on a real
+phone: only what the preflight report you generate says. No other accuracy claim is made.
+
+**Known limits.** Blind zone under ~0.3 m. The phone speaker is not a beam, so bearing comes
+from the gyro and each map point is smeared across a wide angle. Gyro heading drifts over a
+sweep (SLAM-lite corrects some of this in synthetic tests only). If the browser keeps AGC on,
+reads may pump; use the 5-chirp preflight median. A structured interferer can pass the gate.
+
 ## Honesty
 - **Synthetic numbers** come from simulated echoes with known ground truth. They show the
   algorithms are correct, not how well a given phone performs.

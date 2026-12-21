@@ -256,6 +256,7 @@ import { createSlam } from './src/slam.mjs';
 import { bistaticEllipse } from './src/bistatic.mjs';
 import { SCENARIOS } from './src/proof.mjs';
 import { initLab } from './src/lab-ui.mjs';
+import { robustSummary, clipStatus, processingWarnings } from './src/robust.mjs';
 const $=id=>document.getElementById(id), out=$('out');
 const DPR=Math.min(2,devicePixelRatio||1);
 function hidpi(c,x,w,h){c.width=w*DPR;c.height=h*DPR;x.setTransform(DPR,0,0,DPR,0,0);}
@@ -706,7 +707,7 @@ async function startLive({tx=true,mode='sweep'}={}){
   if(gyro==='ok'){addEventListener('deviceorientationabsolute',onOrient);addEventListener('deviceorientation',onOrient);}
   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   await ac.resume();HUD.sr=ac.sampleRate;const sr=ac.sampleRate,ref=mode==='bisRx'?Object.assign(codedWaveform({type:'zc',sampleRate:sr}),{__coded:true}):makeRef(sr);
-  try{const st=stream.getAudioTracks()[0].getSettings();$('micSettings').textContent=`mic reported: echoCancellation=${st.echoCancellation} · noiseSuppression=${st.noiseSuppression} · autoGainControl=${st.autoGainControl} · ${st.sampleRate||sr} Hz · waveform ${mode==='bisRx'?'Zadoff-Chu (bistatic receive)':$('wave').value} (audible 4–10 kHz)`;}catch{}
+  try{const st=stream.getAudioTracks()[0].getSettings();const pw=processingWarnings(st);Live.procWarn=pw;$('micSettings').style.color=pw.length?'var(--amber)':'';$('micSettings').textContent=(pw.length?`WARNING: browser kept ${pw.join(', ')} ON (requested off) — reads may pump; use Preflight ×5 (median of 5) · `:'')+`mic reported: echoCancellation=${st.echoCancellation} · noiseSuppression=${st.noiseSuppression} · autoGainControl=${st.autoGainControl} · ${st.sampleRate||sr} Hz · waveform ${mode==='bisRx'?'Zadoff-Chu (bistatic receive)':$('wave').value} (audible 4–10 kHz)`;}catch{}
   const buf=ac.createBuffer(1,Math.round(sr*PERIOD),sr);buf.getChannelData(0).set(ref);
   const player=ac.createBufferSource();player.buffer=buf;player.loop=true;player.connect(ac.destination);
   const ringLen=sr*3,ring=new Float32Array(ringLen);let abs=0;
@@ -730,6 +731,7 @@ async function startLive({tx=true,mode='sweep'}={}){
   S.track=[];S.trackSource='live';S.dirty=true;resetKT();MM.segs=[];MM.n=0;MM.last=null;liveSlam=null;liveSlamPlan=null;S.pose=null;
 }
 function onLiveRead(r,seg,sr,t,temp,ref){
+  const clip=clipStatus(seg,r.directLag,{chirpLen:ref.length});
   let cf=null;try{cf=cfarRange(seg,ref,{sampleRate:sr,tempC:temp,directLag:r.directLag});drawCfar(cf,Live.mode==='bisRx'?'LIVE bistatic receive':'LIVE');}catch{}
   const dets=cf?cf.detections.map(d=>d.distanceM).filter(d=>!(r.tooClose&&d<0.38)):[];ktStep(t,dets);
   if(REC.on&&cf){REC.frames.push({t:Math.round(t*1000)/1000,detections:cf.detections.map(d=>({distanceM:d.distanceM,qualityDb:d.qualityDb})),view:cf.view.filter((_,i)=>i%2===0).map(v=>[Math.round(v.distanceM*1000)/1000,Math.round(v.powerDb*10)/10,v.thresholdDb==null?null:Math.round(v.thresholdDb*10)/10])});$('labRecord').textContent=`Stop recording (${REC.frames.length})`;}
@@ -744,6 +746,7 @@ function onLiveRead(r,seg,sr,t,temp,ref){
   drawProfile(r.profile,'LIVE stream');
   drawSpectrogram(seg,sr,r.directLag,r.distanceM,'LIVE chirp + echo',temp);
   setBig(r.distanceM,`LIVE · ${r.profile.confidence}${r.distanceM==null?' (not claiming a distance)':''}${S.heading!=null?` · heading ${S.heading.toFixed(0)}°`:''}`);
+  if(clip.clipped&&r.distanceM!=null){$('bigLbl').textContent='DEGRADED · mic clipped on the direct sound — volume down a step';$('big').classList.add('unc');}
   if(r.distanceM==null&&r.tooClose){HUD.decodeT++;$('big').textContent='< 0.3 m';$('bigLbl').textContent='TOO CLOSE · blind zone under 0.3 m — step back';$('bigSub').textContent='LIVE · the echo is merging with the speaker→mic sound. Back off to 0.5 m or more for a reading.';}
   speak(r.distanceM);
   if(r.distanceM!=null){
@@ -801,16 +804,20 @@ $('live').onclick=async()=>{
       recorded.set(d.subarray(0,Math.min(d.length,recLen-pos)),pos);pos+=d.length;
       if(pos>=recLen){proc.disconnect();src.disconnect();stream.getTracks().forEach(t=>t.stop());
         const temp=+$('temp').value, cal=+$('cal').value;
-        const reads=[];let directMs=null;const profiles=[];let lastSeg=null,lastDirect=0;
+        const reads=[],rich=[];let clipN=0;let directMs=null;const profiles=[];let lastSeg=null,lastDirect=0;
         for(let k=0;k<N;k++){
           const seg=recorded.slice(k*spacing,(k+1)*spacing);
-          const {directLag,estimates:est}=estimateLiveDistances(seg,ref,{sampleRate:sr,tempC:temp,extraOffsetSamples:cal,thresholdRatio:0.12,minDistanceM:0.5});
-          profiles.push(echoProfile(seg,ref,{sampleRate:sr,tempC:temp,directLag}));lastSeg=seg;lastDirect=directLag;
-          if(est.length){reads.push(est[0].distanceM);if(directMs===null)directMs=directLag/sr*1000;}
+          const lr=liveRead(seg,ref,{sampleRate:sr,tempC:temp,cal}),directLag=lr.directLag;
+          profiles.push(lr.profile);lastSeg=seg;lastDirect=directLag;
+          const cs=clipStatus(seg,directLag,{chirpLen:ref.length});if(cs.clipped)clipN++;
+          const q=lr.profile.peaks.length?Math.max(...lr.profile.peaks.map(p=>Math.min(p.snr,1e4))):0;
+          rich.push(lr.distanceM!=null?{distanceM:lr.distanceM,quality:q}:null);
+          if(lr.distanceM!=null){reads.push(lr.distanceM);if(directMs===null)directMs=directLag/sr*1000;}
         }
-        const s=summarizeReads(reads);
+        const rs=robustSummary(rich),kept=rich.map((r,i)=>r&&!rs.rejected.includes(i)?r.distanceM:null).filter(v=>v!=null);
+        const s=summarizeReads(kept);if(s.count)s.medianM=rs.medianM;
         const tapeVal=parseFloat($('tape').value);
-        const report=preflightReport({reads,tapeM:Number.isFinite(tapeVal)?tapeVal:null,directMs,tempC:temp});
+        const report=preflightReport({reads:kept,tapeM:Number.isFinite(tapeVal)?tapeVal:null,directMs,tempC:temp});
         lastReport=report.text;
         const copyBtn=$('copyReport');
         copyBtn.disabled=false;copyBtn.textContent='Copy preflight report ('+report.verdict.toUpperCase()+')';hudVerdict(report.verdict);
@@ -824,6 +831,10 @@ $('live').onclick=async()=>{
         out.textContent=s.count?
           `Live wall estimate: ${s.medianM.toFixed(2)} m (median of ${s.count}/5 chirps, spread ${(s.spreadM*100).toFixed(0)} cm${s.reliable?', consistent':', INCONSISTENT \u2014 retry quieter/closer'})\nReads: ${reads.map(d=>d.toFixed(2)).join(', ')} m\nDirect path auto-calibrated at ${directMs.toFixed(0)} ms. Compare the median with a tape measure.`
           :'No echo peak in any of 5 chirps. Louder volume, closer/flatter wall, quieter room, then retry.';
+        const robustTxt=`\nRobust summary: effective N ${rs.effectiveN}/5 (quality-weighted median, MAD outlier rejection)`+(rs.rejected.length?` · rejected outliers: chirp ${rs.rejected.map(i=>i+1).join(', ')} (${rs.rejected.map(i=>rich[i].distanceM.toFixed(2)).join(', ')} m)`:'')+(rs.missing.length?` · no echo: chirp ${rs.missing.map(i=>i+1).join(', ')}`:'')+
+          (clipN?`\nDEGRADED: direct path clipped in ${clipN}/5 chirps \u2014 turn volume down one or two steps and retry.`:'')+`\nSpeed of sound at ${temp} \u00b0C: ${speedOfSound(temp).toFixed(1)} m/s (${((speedOfSound(temp)/speedOfSound(20)-1)*100).toFixed(2)}% vs 20 \u00b0C).`;
+        out.textContent+=robustTxt;report.text+=robustTxt;lastReport=report.text;
+        if(clipN){$('bigLbl').textContent='DEGRADED · mic clipped on the direct sound — volume down a step';}
         out.textContent+='\n\n'+report.text+'\nTap "Copy preflight report" and paste it in chat.';
       }};
     src.connect(proc);proc.connect(ac.destination);
