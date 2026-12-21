@@ -136,6 +136,16 @@ details summary::-webkit-details-marker{display:none}details summary::before{con
   #big{font-size:5.5rem}
   .dock{width:1200px}
 }
+.story{padding:var(--s4) var(--s1) 0}.story h1{font:700 clamp(1.9rem,7vw,2.8rem)/1.05 var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--bright);margin:0;text-shadow:var(--glow)}
+.story .subtitle{font:600 15px/1.45 system-ui,sans-serif;color:var(--hud);margin:var(--s2) 0 0}.story .note{max-width:60ch}
+.lblrow{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap}
+.stab{font:700 11px var(--mono);letter-spacing:.14em;padding:3px 8px;border:1px solid transparent}.stab:empty{display:none}
+.stab.locked{color:#02110a;background:var(--hud);box-shadow:var(--glow)}.stab.settling{color:var(--amber);border-color:var(--amber)}.stab.unstable{color:var(--alert);border-color:var(--alert)}
+.void{display:flex;align-items:center;gap:var(--s3);margin-top:var(--s3);padding:var(--s3);border:1px solid var(--line);background:rgba(57,255,136,.05);clip-path:var(--chamfer)}
+.void .arrow{font:700 52px/1 var(--mono);color:var(--hud);text-shadow:var(--glow);width:56px;text-align:center;transition:transform .4s var(--ease)}
+.void b{display:block;font:700 clamp(1.1rem,4.6vw,1.6rem)/1.2 var(--mono);color:var(--bright)}.void span#voidWall{font:13px var(--mono);color:var(--dim)}
+.void.empty .arrow{opacity:.25}.void.empty b{color:var(--dim);font-size:1rem}
+@media (min-width:1040px){.sec[data-sec=sonar] .story{grid-column:1/-1;grid-row:auto}.sec[data-sec=sonar] .hero{grid-row:2/span 3}.sec[data-sec=sonar] .stage{grid-row:2}.sec[data-sec=sonar] .telemetry{grid-row:3}.sec[data-sec=sonar] .extras{grid-row:4}}
 /* reveals */
 .reveal{opacity:0;transform:translateY(8px);animation:rise .6s var(--ease) forwards;animation-delay:calc(var(--i,0)*50ms)}
 @keyframes rise{to{opacity:1;transform:none}}
@@ -168,7 +178,7 @@ window.__emReady=false;setTimeout(function(){if(!window.__emReady)show('app scri
 <div class="fx-grid"></div><div class="fx-vignette"></div><div class="fx-scan"></div><div id="modeSweep"></div>
 
 <header class="rail">
-  <div class="brand"><span class="logo">ECHOMAP</span><span class="sub">// ACOUSTIC SONAR IN THE BROWSER</span></div>
+  <div class="brand"><span class="logo">ECHOMAP</span><span class="sub">// SURVIVOR-SIDE ACOUSTIC VOID MAPPING</span></div>
   <div class="rail-data">
     <span id="modeBadge" class="badge">IDLE</span>
     <span class="kv"><i>HDG</i><b id="railHdg">---°</b></span>
@@ -183,11 +193,17 @@ window.__emReady=false;setTimeout(function(){if(!window.__emReady)show('app scri
 
 <!-- ============ SONAR ============ -->
 <main class="sec show" data-sec="sonar">
+  <section class="story">
+    <h1>Your phone is a bat.</h1>
+    <p class="subtitle">Survivor-side acoustic void mapping — HOUND finds you; EchoMap helps you not need finding.</p>
+    <p class="note">Trapped, dark, no signal: the phone already in your pocket chirps (audible), listens, and maps the space around you — wall here, opening there. No hardware, no network, no ML. Physics in a browser tab. <b>Prototype — meters, not tens of meters. Not a safety device.</b></p>
+  </section>
   <section class="hero">
-    <div class="lbl" id="bigLbl">Range · nearest wall</div>
+    <div class="lblrow"><div class="lbl" id="bigLbl">Range · nearest wall</div><span id="stab" class="stab"></span></div>
     <div id="big" class="idle">-.-- m</div>
-    <div id="bigSub">Tap <b>Live sweep</b> and point the bottom of the phone at a wall 1–2 m away. No mic? Tap <b>Synthetic</b>.</div>
+    <div id="bigSub">Tap <b>Find the void</b>, point the bottom of the phone at a wall 1.5–2 m away, volume max, then turn slowly in a full circle. No mic? <b>Try synthetic room</b>.</div>
     <p id="exp" class="exp"></p>
+    <div id="voidCard" class="void empty"><span id="voidArrow" class="arrow">↑</span><div><b id="voidOpen">Turn slowly in a full circle</b><span id="voidWall">to find the opening</span></div></div>
   </section>
   <section class="panel stage brk">
     <div class="ph"><div class="tabs seg-ctl"><button data-view="radar" class="on">Scope</button><button data-view="3d">3D</button><button data-view="plan">Plan</button></div><span id="viewNote" class="lbl"></span></div>
@@ -195,10 +211,10 @@ window.__emReady=false;setTimeout(function(){if(!window.__emReady)show('app scri
     <p class="note" id="sweepNote">Range from sonar, bearing from the gyro. The 3D view is an <b>orientation-projected echo visualization (approximate)</b>. Drag to orbit.</p>
   </section>
   <section class="telemetry">
-    <div class="cell"><i>Median · 5</i><b id="tmMed">—</b></div>
-    <div class="cell"><i>Spread</i><b id="tmSpread">—</b></div>
-    <div class="cell"><i>CFAR · Q</i><b><span id="tmCfar">—</span> <span id="tmQ" class="seg"></span></b></div>
-    <div class="cell"><i>Track</i><b id="tmTrk">—</b></div>
+    <div class="cell"><i>Steady range</i><b id="tmMed">—</b></div>
+    <div class="cell"><i>Wobble (5 reads)</i><b id="tmSpread">—</b></div>
+    <div class="cell"><i>Echoes found (CFAR)</i><b><span id="tmCfar">—</span> <span id="tmQ" class="seg"></span></b></div>
+    <div class="cell"><i>Tracker (Kalman)</i><b id="tmTrk">—</b></div>
   </section>
   <section class="extras">
     <button id="doppler">Walker demo</button><button id="arBtn">Camera overlay</button>
@@ -212,22 +228,22 @@ window.__emReady=false;setTimeout(function(){if(!window.__emReady)show('app scri
 <main class="sec" data-sec="signals">
   <div class="grid2">
   <section class="panel">
-    <div class="ph"><h3>Track · range + range rate</h3></div><span id="trackLabel" class="note sub"></span>
+    <div class="ph"><h3>Movement · range + range rate (Kalman tracker)</h3></div><span id="trackLabel" class="note sub"></span>
     <canvas id="track" width="720" height="150"></canvas>
     <details><summary>How to read</summary><p class="note">Dots = raw CFAR ranges; line = Kalman range with ±2σ band. "Range rate" = change in range per second from successive chirps, not an acoustic Doppler shift. Approach / retreat gestures fire once per motion.</p></details>
   </section>
   <section class="panel">
-    <div class="ph"><h3>Echo power · CFAR</h3></div><span id="cfarLabel" class="note sub"></span>
+    <div class="ph"><h3>Echo strength · adaptive detection (CFAR)</h3></div><span id="cfarLabel" class="note sub"></span>
     <canvas id="cfar" width="720" height="200"></canvas>
     <details><summary>How to read</summary><p class="note">Cell-averaging CFAR: the amber threshold follows the local noise floor (guard 10 + 48 training cells, nominal Pfa 1e-6; measured ≈0.1 false alarms/frame on seeded noise, because matched-filter cells are correlated). Green = detections with signal quality Q (peak / local background).</p></details>
   </section>
   <section class="panel">
-    <div class="ph"><h3>Spectrogram</h3></div><span id="specLabel" class="note sub">direct chirp vs its echo</span>
+    <div class="ph"><h3>Sound picture · chirp vs echo (spectrogram)</h3></div><span id="specLabel" class="note sub">direct chirp vs its echo</span>
     <canvas id="spec" width="720" height="190"></canvas>
     <details><summary>How to read</summary><p class="note">0–12 kHz vs time after the direct arrival. The chirp sweeps 4→10 kHz in 50 ms; its echo is the same sweep shifted right by τ = 2d/c.</p></details>
   </section>
   <section class="panel">
-    <div class="ph"><h3>Echo profile</h3></div><span id="profileLabel" class="note sub">run Synthetic or Live sweep</span>
+    <div class="ph"><h3>Echo vs distance (matched filter)</h3></div><span id="profileLabel" class="note sub">run Synthetic or Live sweep</span>
     <canvas id="profile" width="720" height="220"></canvas>
     <canvas id="waterfall" width="720" height="120" style="margin-top:var(--s2)"></canvas>
     <details><summary>How to read</summary><p class="note">Correlation magnitude vs distance. Tall bar at 0 m = direct speaker→mic path (latency reference). If no peak stands above the noise floor, EchoMap says <b>uncertain</b> instead of inventing a number. Below: range waterfall, one row per chirp.</p></details>
@@ -256,7 +272,7 @@ window.__emReady=false;setTimeout(function(){if(!window.__emReady)show('app scri
 <!-- ============ LAB ============ -->
 <main class="sec" data-sec="lab">
   <section class="panel">
-    <div class="ph"><h3>Lab · replayable proof</h3><span class="note">seeded · deterministic</span></div>
+    <div class="ph"><h3>Blank room maps nothing. Here's the table.</h3><span class="note">seeded · deterministic · replayable</span></div>
     <div class="group"><span class="lbl">Scenario</span>
       <label class="inline"><select id="labScenario"></select></label><label class="inline">seed <input id="labSeed" type="number" value="1" style="width:4.5rem"></label>
       <button id="labRun" class="primary">Run</button><button id="labTable">All scenarios</button></div>
@@ -264,7 +280,7 @@ window.__emReady=false;setTimeout(function(){if(!window.__emReady)show('app scri
       <button id="labRecord">Record live frames</button><button id="labExport">Export</button>
       <label class="inline">Replay <input id="labReplayFile" type="file" accept=".json,application/json" style="width:12rem"></label></div>
     <div class="group"><span class="lbl">Evidence</span>
-      <button id="labCoherent">Coherent ×16</button><button id="labSuperres">Super-res</button><button id="labCodes">Codes</button><button id="labRt60">RT60</button><button id="labSlam">SLAM</button><button id="labMaterial">Material · exp</button><button id="labMicro">Micro-motion · exp</button><button id="labBistatic">Bistatic</button></div>
+      <button id="labCoherent">Stack 16 chirps (coherent)</button><button id="labSuperres">Two close walls (super-res)</button><button id="labCodes">Coded pings</button><button id="labRt60">Room reverb (RT60)</button><button id="labSlam">Self-locate (SLAM)</button><button id="labMaterial">Surface type · exp</button><button id="labMicro">Tiny motion · exp</button><button id="labBistatic">Two-phone ranging</button></div>
     <div class="group" id="bistatic"><span class="lbl">Two phones</span>
       <button id="bisTx">TX (phone A)</button><button id="bisRx">RX (phone B)</button><label class="inline">A–B m <input id="bisD" type="number" step="0.01" placeholder="tape" style="width:5rem"></label></div>
     <canvas id="lab" width="720" height="330" style="margin-top:var(--s2)"></canvas>
@@ -288,9 +304,9 @@ window.__emReady=false;setTimeout(function(){if(!window.__emReady)show('app scri
 </main>
 
 <nav class="dock">
-  <button id="liveSweep" class="primary">Live sweep</button>
+  <button id="liveSweep" class="primary">Find the void</button>
   <button id="batBtn">Bat-vision</button>
-  <button id="sweep">Synthetic</button>
+  <button id="sweep">Try synthetic room</button>
 </nav>
 
 <div id="ar"><video id="arVideo" playsinline muted autoplay></video><div class="cross"></div><div class="tag"><div id="arDist">—</div><div id="arSub">starting…</div></div><div class="ovbar"><span id="arLabel">Camera overlay</span><button id="arClose">Close</button></div></div>
@@ -311,7 +327,8 @@ import { createSlam } from './src/slam.mjs';
 import { bistaticEllipse } from './src/bistatic.mjs';
 import { SCENARIOS } from './src/proof.mjs';
 import { initLab } from './src/lab-ui.mjs';
-import { robustSummary, clipStatus, processingWarnings } from './src/robust.mjs';
+import { robustSummary, clipStatus, processingWarnings, stability } from './src/robust.mjs';
+import { findVoid, roomExpectation } from './src/void.mjs';
 const $=id=>document.getElementById(id), out=$('out');
 const DPR=Math.min(2,devicePixelRatio||1);
 function hidpi(c,x,w,h){c.width=w*DPR;c.height=h*DPR;x.setTransform(DPR,0,0,DPR,0,0);}
@@ -347,13 +364,23 @@ function hudTrack(st){if(!st){$('tmTrk').textContent='—';return;}
   $('tmTrk').textContent=st.state==='none'?'SEARCH':st.state.toUpperCase()+(st.range!=null?` ${st.range.toFixed(2)}m ${st.rate>=0?'+':''}${st.rate.toFixed(2)}`:'');}
 function hudVerdict(v){const b=$('big'),h=document.querySelector('.hero');const fail=String(v).toLowerCase()==='fail';
   b.classList.toggle('fail',fail);h.classList.toggle('fail',fail);$('bigLbl').textContent=fail?'PREFLIGHT FAIL · check volume, distance, and the tape':'Range · preflight '+String(v).toUpperCase();}
-function setMode(kind,text){const b=$('modeBadge');b.className='badge'+(kind==='live'?' live':kind==='sim'?' sim':'');b.textContent=kind==='live'?'LIVE':kind==='sim'?'SYNTHETIC':'IDLE';
+function setMode(kind,text){if(kind!=='live')setStab(null);const b=$('modeBadge');b.className='badge'+(kind==='live'?' live':kind==='sim'?' sim':'');b.textContent=kind==='live'?'LIVE':kind==='sim'?'SYNTHETIC':'IDLE';
   if(kind!==HUD.lastMode){HUD.lastMode=kind;fxModeSweep();}if(text)$('bigSub').textContent=text;}
 function setBig(d,sub){const b=$('big'),h=document.querySelector('.hero');const unc=d==null;
   b.classList.toggle('unc',unc);b.classList.remove('fail','idle');h.classList.toggle('unc',unc);h.classList.remove('fail');
   $('bigLbl').textContent=unc?'NO ECHO — face a flat wall, volume max':'Range · nearest wall';
   decodeTo(b,unc?'uncertain':d.toFixed(2)+' m');hudRead(unc?null:d);if(sub)$('bigSub').textContent=sub;}
-function refit(){const pts=S.sweep.filter(p=>p.distanceM!=null);
+function setStab(st){const c=$('stab');if(!st){c.className='stab';c.textContent='';return;}c.className='stab '+st.state.toLowerCase();
+  c.textContent=st.state+(st.stdM!=null?` ±${(st.stdM*100).toFixed(1)} cm`:'');
+  $('tmMed').textContent=st.medianM!=null?st.medianM.toFixed(2)+' m':'—';}
+function updateVoid(){const pts=S.sweep;const v=pts.length>=12?findVoid(pts,{expectedM:roomExpectation(pts)}):null;S.void=v;const el=$('voidCard');
+  if(!v){el.className='void empty';$('voidOpen').textContent=pts.length?'Keep turning…':'Turn slowly in a full circle';$('voidWall').textContent=pts.length?`${Math.min(100,Math.round(headingCoverageDeg(pts.filter(p=>p.distanceM!=null))/3.6))}% of the circle heard`:'to find the opening';$('voidArrow').style.transform='';return;}
+  el.className='void';const rel=h=>S.heading!=null?headingDelta(S.heading,h):null;
+  if(v.opening){const r=rel(v.opening.headingDeg);$('voidOpen').textContent=`OPENING ${v.opening.open?'> '+v.opening.rangeM.toFixed(0):v.opening.rangeM.toFixed(1)} m · ${String(Math.round(v.opening.headingDeg)).padStart(3,'0')}°`;
+    $('voidArrow').style.transform=`rotate(${r??v.opening.headingDeg}deg)`;$('voidArrow').style.opacity=1;}
+  else{$('voidOpen').textContent=v.note&&v.note.startsWith('need')?'Keep turning… (need ¾ of the circle)':'NO OPENING FOUND';$('voidArrow').style.opacity=.2;$('voidArrow').style.transform='';}
+  $('voidWall').textContent=`nearest wall ${v.wall.rangeM.toFixed(1)} m · ${String(Math.round(v.wall.headingDeg)).padStart(3,'0')}°`+(S.heading==null?' · arrow = compass bearing (no gyro)':'');}
+function refit(){updateVoid();const pts=S.sweep.filter(p=>p.distanceM!=null);
   S.plan=fitFloorPlan(pts,{minPoints:12});S.corners=detectCorners(binSweep(pts,5)).filter(c=>c.kind==='corner'||c.kind==='discontinuity');S.dirty=true;}
 
 // ---------------- main view: PPI scope / 3D / plan ----------------
@@ -620,6 +647,14 @@ function drawBat(now){const W=bcv.width,H=bcv.height,u=W/innerWidth;bctx.fillSty
       const cw=Math.min(W-24*u,320*u),ch=112*u,cx=12*u,cyy=H-ch-70*u;bctx.fillStyle='rgba(3,10,6,.9)';bctx.fillRect(cx,cyy,cw,ch);bctx.strokeStyle=`rgba(${G},.7)`;bctx.lineWidth=1*u;bctx.strokeRect(cx,cyy,cw,ch);
       const L=[[`LOCK C${i+1}`,`rgb(${G})`],[`range       ${w.distanceM.toFixed(3)} m`],[`round trip  τ = 2d/c = ${(2*w.distanceM/c*1000).toFixed(2)} ms`],[`bearing     ${hd!=null?String(Math.round(normDeg(hd))).padStart(3,'0')+'° (gyro, not sonar)':'— (no gyro)'}`],[`range rate  ${rr}`],[`source      ${S.bat.source==='live'?'LIVE':'SYNTHETIC replay'}`]];
       L.forEach(([s2,col],j)=>{bctx.font=`${(j?12:13)*u}px ${MONO}`;bctx.fillStyle=col||'rgba(234,255,242,.9)';bctx.fillText(s2,cx+10*u,cyy+18*u+j*16*u);});}});
+  // void-finder overlay: opening arrow + nearest wall, survivor-size
+  if(S.void&&hd!=null){const v=S.void;
+    if(v.opening){const a=headingDelta(hd,v.opening.headingDeg)*Math.PI/180,r0=0.9*sc,r1=Math.min(v.opening.rangeM,maxM-0.2)*sc,ex=ox+Math.sin(a)*r1,ey=oy-Math.cos(a)*r1;
+      bctx.strokeStyle='rgba(234,255,242,.95)';bctx.lineWidth=4*u;bctx.shadowColor='rgba(57,255,136,1)';bctx.shadowBlur=14*u;bctx.beginPath();bctx.moveTo(ox+Math.sin(a)*r0,oy-Math.cos(a)*r0);bctx.lineTo(ex,ey);bctx.stroke();
+      bctx.beginPath();bctx.moveTo(ex,ey);bctx.lineTo(ex-Math.sin(a-0.4)*18*u,ey+Math.cos(a-0.4)*18*u);bctx.moveTo(ex,ey);bctx.lineTo(ex-Math.sin(a+0.4)*18*u,ey+Math.cos(a+0.4)*18*u);bctx.stroke();bctx.shadowBlur=0;
+      bctx.font=`700 ${22*u}px ${MONO}`;bctx.fillStyle='#eafff2';bctx.textAlign='center';bctx.fillText(`OPENING ${v.opening.open?'>':''}${v.opening.rangeM.toFixed(1)} m`,Math.max(110*u,Math.min(W-110*u,ex)),Math.max(90*u,ey-14*u));bctx.textAlign='left';}
+    const aw=headingDelta(hd,v.wall.headingDeg)*Math.PI/180,rw=v.wall.rangeM*sc;bctx.font=`700 ${16*u}px ${MONO}`;bctx.fillStyle=C.direct;bctx.textAlign='center';
+    bctx.fillText(`WALL ${v.wall.rangeM.toFixed(1)} m`,Math.max(80*u,Math.min(W-80*u,ox+Math.sin(aw)*rw)),oy-Math.cos(aw)*rw+(Math.cos(aw)>0?-10:24)*u);bctx.textAlign='left';}
   // phone
   bctx.fillStyle=C.direct;bctx.fillRect(ox-7*u,oy-13*u,14*u,26*u);bctx.fillStyle='#000';bctx.fillRect(ox-4*u,oy-9*u,8*u,15*u);
   bctx.font=`${11*u}px ${MONO}`;bctx.fillStyle=`rgba(${G},.7)`;
@@ -640,7 +675,7 @@ $('batClose').onclick=()=>{S.bat.open=false;$('bat').style.display='none';clearT
 
 // ---------------- render loop ----------------
 function frame(now){
-  if(now-(HUD.railT||0)>250){HUD.railT=now;$('railHdg').textContent=S.heading!=null?String(Math.round(((S.heading%360)+360)%360)).padStart(3,'0')+'°':'---°';if(HUD.sr)$('railSr').textContent=(HUD.sr/1000).toFixed(1)+' kHz';}
+  if(now-(HUD.railT||0)>250){HUD.railT=now;if(S.void)updateVoid();$('railHdg').textContent=S.heading!=null?String(Math.round(((S.heading%360)+360)%360)).padStart(3,'0')+'°':'---°';if(HUD.sr)$('railSr').textContent=(HUD.sr/1000).toFixed(1)+' kHz';}
   trackArrivals(now);
   if(S.view==='3d'){if(!ptrs.size&&Math.abs(FX.vyaw)>1e-4){S.cam.yaw+=FX.vyaw;FX.vyaw*=0.92;}
     else if(!RM.matches&&now-S.lastInteract>2500)S.cam.yaw+=0.0025;}
@@ -765,7 +800,7 @@ async function startLive({tx=true,mode='sweep'}={}){
   await ac.resume();HUD.sr=ac.sampleRate;const sr=ac.sampleRate,ref=mode==='bisRx'?Object.assign(codedWaveform({type:'zc',sampleRate:sr}),{__coded:true}):makeRef(sr);
   try{const st=stream.getAudioTracks()[0].getSettings();const pw=processingWarnings(st);Live.procWarn=pw;$('micSettings').style.color=pw.length?'var(--amber)':'';$('micSettings').textContent=(pw.length?`WARNING: browser kept ${pw.join(', ')} ON (requested off) — reads may pump; use Preflight ×5 (median of 5) · `:'')+`mic reported: echoCancellation=${st.echoCancellation} · noiseSuppression=${st.noiseSuppression} · autoGainControl=${st.autoGainControl} · ${st.sampleRate||sr} Hz · waveform ${mode==='bisRx'?'Zadoff-Chu (bistatic receive)':$('wave').value} (audible 4–10 kHz)`;}catch{}
   const buf=ac.createBuffer(1,Math.round(sr*PERIOD),sr);buf.getChannelData(0).set(ref);
-  const player=ac.createBufferSource();player.buffer=buf;player.loop=true;player.connect(ac.destination);
+  const player=ac.createBufferSource();player.buffer=buf;player.loop=true;const txGain=ac.createGain();txGain.gain.value=1;player.connect(txGain);txGain.connect(ac.destination);Live.txGain=txGain;Live.reads=[];
   const ringLen=sr*3,ring=new Float32Array(ringLen);let abs=0;
   const src=ac.createMediaStreamSource(stream),proc=ac.createScriptProcessor(4096,1,1);
   proc.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);for(let i=0;i<d.length;i++)ring[(abs+i)%ringLen]=d[i];abs+=d.length;};
@@ -802,7 +837,10 @@ function onLiveRead(r,seg,sr,t,temp,ref){
   drawProfile(r.profile,'LIVE stream');
   drawSpectrogram(seg,sr,r.directLag,r.distanceM,'LIVE chirp + echo',temp);
   setBig(r.distanceM,`LIVE · ${r.profile.confidence}${r.distanceM==null?' (not claiming a distance)':''}${S.heading!=null?` · heading ${S.heading.toFixed(0)}°`:''}`);
-  if(clip.clipped&&r.distanceM!=null){$('bigLbl').textContent='DEGRADED · mic clipped on the direct sound — volume down a step';$('big').classList.add('unc');}
+  if(clip.clipped&&Live.txGain&&Live.txGain.gain.value>0.3){Live.txGain.gain.value=Math.max(0.3,Live.txGain.gain.value*0.7);}
+  Live.reads.push(r.distanceM);if(Live.reads.length>20)Live.reads.shift();const stb=stability(Live.reads);setStab(stb);
+  if(r.distanceM!=null&&!clip.clipped){if(stb.state==='LOCKED'){HUD.decodeT++;$('big').textContent=stb.medianM.toFixed(2)+' m';}else $('big').classList.add('unc');}
+  if(clip.clipped&&r.distanceM!=null){$('bigLbl').textContent=`DEGRADED · mic clipped — chirp volume auto-lowered to ${Math.round((Live.txGain?Live.txGain.gain.value:1)*100)}%; lower phone volume if it persists`;$('big').classList.add('unc');}
   if(r.distanceM==null&&r.tooClose){HUD.decodeT++;$('big').textContent='< 0.3 m';$('bigLbl').textContent='TOO CLOSE · blind zone under 0.3 m — step back';$('bigSub').textContent='LIVE · the echo is merging with the speaker→mic sound. Back off to 0.5 m or more for a reading.';}
   speak(r.distanceM);
   if(r.distanceM!=null){
@@ -827,7 +865,8 @@ $('bisRx').onclick=async()=>{if(Live.running){stopLive();return;}try{await start
 // ---------------- sections ----------------
 function showSec(name,push){const secs=[...document.querySelectorAll('main.sec')];if(!secs.some(m=>m.dataset.sec===name))name='sonar';
   secs.forEach(m=>m.classList.toggle('show',m.dataset.sec===name));document.querySelectorAll('.secnav button').forEach(b=>b.classList.toggle('on',b.dataset.sec===name));
-  if(push)history.replaceState(null,'',name==='sonar'?location.pathname:'#'+name);scrollTo(0,0);S.dirty=true;}
+  if(push)history.replaceState(null,'',name==='sonar'?location.pathname:'#'+name);scrollTo(0,0);S.dirty=true;
+  if(name==='lab'&&!S.labShown){S.labShown=true;setTimeout(()=>$('labTable').click(),50);}}
 document.querySelectorAll('.secnav button').forEach(b=>b.onclick=()=>{showSec(b.dataset.sec,true);fxModeSweep();});
 {const h=location.hash.slice(1);if(h==='bistatic'){showSec('lab');setTimeout(()=>$('bistatic').scrollIntoView(),300);}else if(h)showSec(h);}
 $('ar').addEventListener('click',e=>{if(e.target.id==='arClose'||!arStream)return;const d=$('arDist').textContent,pin=document.createElement('div');

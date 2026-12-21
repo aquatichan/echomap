@@ -49,3 +49,14 @@ test('prevents temperature errors: 30 °C vs 10 °C distance shift matches c(T) 
   assert.ok(Math.abs(ratio - want) < 0.002, `${ratio} vs ${want}`);
   assert.ok(want > 1.03 && want < 1.04); // ~0.17 %/°C over 20 °C
 });
+
+import { stability } from '../src/robust.mjs';
+test('E2 prevents claiming a bouncing 0.31-0.55 m readout: UNSTABLE, no median; steady reads LOCK', () => {
+  const bounce = stability([0.31, 0.55, 0.38, 0.52, 0.34]);
+  assert.equal(bounce.state, 'UNSTABLE'); assert.equal(bounce.medianM, null);
+  const steady = stability([1.79, 1.80, 1.81, 1.80, 1.80]);
+  assert.equal(steady.state, 'LOCKED'); assert.equal(steady.medianM, 1.8);
+  assert.equal(stability([1.80, null, 1.80, 1.81, 1.80]).state, 'SETTLING'); // one dropout never LOCKs
+  assert.equal(stability([1.8, 1.8]).state, 'SETTLING');                     // too few reads
+  assert.equal(stability([1.70, 1.80, 1.76, 1.84, 1.79]).state, 'SETTLING'); // 5 cm wobble
+});

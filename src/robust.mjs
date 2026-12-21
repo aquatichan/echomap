@@ -34,3 +34,17 @@ export function clipStatus(seg, directLag, { chirpLen = 2400, fullScale = 0.98, 
 export function processingWarnings(settings = {}) {
   return ['echoCancellation', 'noiseSuppression', 'autoGainControl'].filter(k => settings[k] === true);
 }
+
+// Readout stability over the last N live reads. LOCKED only when every one of
+// the last N reads is confident and their std dev is under 3 cm; the median is
+// only claimed when LOCKED. Any uncertain read in the window => SETTLING at best.
+export function stability(reads, { n = 5, lockedStd = 0.03, unstableStd = 0.10 } = {}) {
+  const w = reads.slice(-n);
+  const ok = w.filter(d => Number.isFinite(d));
+  if (ok.length < 2) return { state: 'SETTLING', stdM: null, medianM: null, n: ok.length };
+  const mean = ok.reduce((a, b) => a + b, 0) / ok.length;
+  const std = Math.sqrt(ok.reduce((a, b) => a + (b - mean) ** 2, 0) / (ok.length - 1));
+  const s = [...ok].sort((a, b) => a - b), m = s.length >> 1, med = s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  const state = std >= unstableStd ? 'UNSTABLE' : (std < lockedStd && ok.length === n && w.length === n) ? 'LOCKED' : 'SETTLING';
+  return { state, stdM: Math.round(std * 1000) / 1000, medianM: state === 'LOCKED' ? Math.round(med * 1000) / 1000 : null, n: ok.length };
+}
