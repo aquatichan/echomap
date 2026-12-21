@@ -24,6 +24,11 @@ section.proof{background:var(--panel);border-radius:12px;padding:1rem;margin:1re
 #bat canvas{width:100%;height:100%;border-radius:0;background:#000}
 #bat .bar{position:absolute;top:max(.6rem,env(safe-area-inset-top));left:.6rem;right:.6rem;display:flex;justify-content:space-between;align-items:center;color:#4ade80;font:600 .85rem ui-monospace,monospace}
 #bat button{background:#052e16;color:#4ade80;border:1px solid #166534}
+#ar{position:fixed;inset:0;z-index:11;background:#000;display:none}#ar video{width:100%;height:100%;object-fit:cover}
+#ar .cross{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border:2px solid rgba(255,255,255,.85);border-radius:50%}
+#ar .tag{position:absolute;left:50%;top:calc(50% + 44px);transform:translateX(-50%);text-align:center;color:#fff;text-shadow:0 1px 6px #000;font-variant-numeric:tabular-nums}
+#arDist{font-size:3.2rem;font-weight:700}#arSub{font-size:.9rem}
+#ar .bar{position:absolute;top:max(.6rem,env(safe-area-inset-top));left:.6rem;right:.6rem;display:flex;justify-content:space-between;align-items:center;color:#fff;font:600 .85rem system-ui;text-shadow:0 1px 4px #000}
 </style></head>
 <body>
 <h1>EchoMap — your phone is a bat</h1>
@@ -31,12 +36,14 @@ section.proof{background:var(--panel);border-radius:12px;padding:1rem;margin:1re
 
 <div class="readout"><div id="big">—</div><div><span id="modeBadge" class="badge">IDLE</span><div id="bigSub">Run a synthetic sweep, or go live.</div></div></div>
 
+<p id="exp" class="note" style="min-height:2.6em;margin-top:0"></p>
 <div>
 <button id="liveSweep" class="primary">Live sweep (rotate slowly)</button>
 <button id="batBtn">Bat-vision</button>
 <button id="sweep">Synthetic room sweep</button>
 <button id="live">Live chirp ×5 (preflight)</button>
 <button id="doppler">Synthetic moving target</button>
+<button id="arBtn">Camera overlay</button>
 <label style="display:inline-block;margin-left:.2rem"><input id="voice" type="checkbox"> voice readout</label>
 </div>
 
@@ -70,13 +77,14 @@ section.proof{background:var(--panel);border-radius:12px;padding:1rem;margin:1re
 <section class="proof">
 <h2 style="margin-top:0">Proof, honestly labeled</h2>
 <ul>
-<li><strong>28/28 automated tests pass</strong> (<code>npm test</code>): FFT, single/two-wall recovery, temperature physics, Doppler, latency auto-calibration, 5-chirp median, confidence gate, preflight verdict, floor-plan fit (5×4 m within 0.3 m, also rotated 25° with phone off-centre), corner detection, bat-vision ring timing, spectrogram direct/echo separation, continuous-stream onsets.</li>
+<li><strong>33/33 automated tests pass</strong> (<code>npm test</code>): FFT, single/two-wall recovery, temperature physics, Doppler, latency auto-calibration, 5-chirp median, confidence gate, preflight verdict, floor-plan fit (5×4 m within 0.3 m, also rotated 25° with phone off-centre), corner detection, bat-vision ring timing, spectrogram direct/echo separation, continuous-stream onsets, material guess (hard vs low-passed echo), RT60 within 15% on synthetic reverb, clutter-bump rejection, floor plan refuses partial sweeps.</li>
 <li><strong>Synthetic validation:</strong> 240 simulated single-wall trials (0.6–4.0 m, noise, 40 seeds): 240/240 within 10 cm, p90 error 1.2 cm. <em>Simulated echoes only. Live accuracy is device-dependent; the only live claim is your own preflight verdict above.</em></li>
 <li><strong>Math:</strong> chirp 4→10 kHz, FFT matched filter (cross-correlation) of recording against transmitted chirp; each peak delay τ gives <code>d = c·τ/2</code>, c temperature-corrected. Direct speaker→mic peak auto-calibrates unknown audio latency.</li>
 <li>Every live number passes a confidence gate (echo peak ≥10× noise floor) or is shown as <em>uncertain</em>. Points labeled LIVE vs SIMULATED everywhere.</li>
 <li>Zero dependencies, from-scratch DSP. Not a navigation, medical, or safety device.</li>
 </ul></section>
 
+<div id="ar"><video id="arVideo" playsinline muted autoplay></video><div class="cross"></div><div class="tag"><div id="arDist">—</div><div id="arSub">starting…</div></div><div class="bar"><span id="arLabel">CAMERA OVERLAY</span><button id="arClose">Close</button></div></div>
 <div id="bat"><canvas id="batcv"></canvas><div class="bar"><span id="batLabel">BAT-VISION</span><button id="batClose">Close</button></div></div>
 
 <script type="module">
@@ -85,6 +93,7 @@ import { simulateRoom, roomRayDistance } from './src/sim.mjs';
 import { trackMovingTarget, estimateVelocity } from './src/track.mjs';
 import { headingFromOrientation, headingDelta, binSweep, toXY, fitFloorPlan, detectCorners, projectPoint,
   batVisionState, spectrogram, chirpTrackHz, contactEtaSec, findChirpOnsets, liveRead, normDeg } from './src/scene.mjs';
+import { materialGuess, rt60Estimate, sabineVolumeRange } from './src/acoustics.mjs';
 const $=id=>document.getElementById(id), out=$('out');
 const cv=$('cv'),ctx=cv.getContext('2d');
 const C={accent:'#38bdf8',ok:'#4ade80',warn:'#f87171',direct:'#facc15',dim:'#64748b',line:'#1e293b',sim:'#a78bfa'};
@@ -109,7 +118,7 @@ function drawRadar(){const W=720,H=460,CX=360,CY=240,SC=52;ctx.clearRect(0,0,W,H
   label3(`${S.sweepSource?S.sweepSource.toUpperCase():''} ${S.sweep.filter(p=>p.distanceM!=null).length} points`);}
 function label3(t){ctx.fillStyle=S.sweepSource==='live'?C.ok:S.sweepSource==='sim'?C.sim:C.dim;ctx.font='600 13px system-ui';ctx.fillText(t,10,452);}
 function drawPlan(){const W=720,H=460;ctx.clearRect(0,0,W,H);const pts=S.sweep.filter(p=>p.distanceM!=null);
-  if(!S.plan){ctx.fillStyle=C.dim;ctx.font='15px system-ui';ctx.fillText('Floor plan appears after ≥12 confident sweep points.',150,230);label3('');return;}
+  if(!S.plan){ctx.fillStyle=C.dim;ctx.font='15px system-ui';ctx.fillText('Floor plan appears after ≥12 confident points covering ≥270° of rotation.',110,230);label3('');return;}
   const poly=S.plan.polygon,xs=poly.map(p=>p.x),ys=poly.map(p=>p.y);
   const minX=Math.min(...xs,0),maxX=Math.max(...xs,0),minY=Math.min(...ys,0),maxY=Math.max(...ys,0);
   const sc=Math.min(600/(maxX-minX||1),360/(maxY-minY||1)),ox=W/2-(minX+maxX)/2*sc,oy=H/2+(minY+maxY)/2*sc;
@@ -279,7 +288,8 @@ $('sweep').onclick=()=>{
   {const s0=simulateRoom({walls:[{distanceM:2.0,reflectivity:0.8}],noise:0.02,seed:7});
    const p0=echoProfile(s0.received,s0.reference,{directLag:s0.directLagSamples});
    drawProfile(p0,'SIMULATED echo, wall at 2.00 m ground truth');
-   drawSpectrogram(s0.received,48000,s0.directLagSamples,p0.confidentDistanceM,'SIMULATED chirp + echo, wall 2.00 m');}
+   drawSpectrogram(s0.received,48000,s0.directLagSamples,p0.confidentDistanceM,'SIMULATED chirp + echo, wall 2.00 m');
+   showExp(materialGuess(s0.received,s0.reference,{directLag:s0.directLagSamples,echoDistanceM:p0.confidentDistanceM}),null,'SIMULATED');}
   let i=0;const errs=[];
   const tick=()=>{
     for(let k=0;k<3&&i<72;k++,i++){
@@ -306,6 +316,26 @@ $('doppler').onclick=()=>{
   out.textContent=`Moving target (synthetic): ${r.samples.length} chirps, velocity ${r.velocityMps} m/s (${r.state}, truth -0.5), residual ${r.residualM} m.`+(eta!=null?` Closing: contact in ${eta} s.`:'');
 };
 
+// ---------------- experimental: material + reverb volume ----------------
+const rtReads=[];
+function medianRt(){if(rtReads.length<3)return null;const a=[...rtReads].sort((x,y)=>x-y);return a[a.length>>1];}
+function showExp(mat,rt,src){const parts=[];
+  if(mat&&mat.label!=='unknown')parts.push(`<b>EXPERIMENTAL</b> surface guess (${src}): ${mat.label}, confidence ${(mat.confidence*100).toFixed(0)}%. ${mat.reason}`);
+  if(rt!=null){const v=sabineVolumeRange(rt);parts.push(`<b>ESTIMATE</b> reverb RT60 ≈ ${rt.toFixed(2)} s, so room volume is roughly ${v.minM3.toFixed(0)}–${v.maxM3.toFixed(0)} m³ (${v.assumptions})`);}
+  else if(src==='LIVE')parts.push('Reverb: need ≥3 clean decays for an RT60 estimate.');
+  $('exp').innerHTML=parts.join('<br>');}
+// ---------------- camera overlay (AR) ----------------
+let arStream=null;
+function updateAr(r,mat){if(!arStream)return;$('arDist').textContent=r.distanceM==null?'uncertain':r.distanceM.toFixed(2)+' m';
+  $('arSub').textContent=`LIVE · ${r.profile.confidence}${mat&&r.distanceM!=null?` · surface guess: ${mat.label} (experimental)`:''}`;}
+$('arBtn').onclick=async()=>{$('ar').style.display='block';$('arSub').textContent='starting mic + camera…';
+  try{if(!Live.running)await startLive();
+    arStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+    $('arVideo').srcObject=arStream;await $('arVideo').play().catch(()=>{});
+    $('arLabel').textContent='CAMERA OVERLAY · LIVE · aim the circle at a wall';$('arSub').textContent='listening…';}
+  catch(err){$('arSub').textContent='Camera/mic unavailable: '+err.message;}};
+$('arClose').onclick=()=>{$('ar').style.display='none';if(arStream){arStream.getTracks().forEach(t=>t.stop());arStream=null;}$('arVideo').srcObject=null;};
+
 // ---------------- live continuous stream: sweep + track + bat-vision ----------------
 const Live={running:false};const PERIOD=0.5;
 function onOrient(e){const h=headingFromOrientation(e);if(h!=null){S.heading=h;if(S.view!=='plan')S.dirty=true;}}
@@ -328,17 +358,20 @@ async function startLive(){
   Object.assign(Live,{running:true,ac,stream,player,src,proc,gyro,sr,
     timer:setInterval(()=>{
       const Wn=Math.round(sr*PERIOD*2);if(abs<Wn)return;const wStart=abs-Wn,win=read(wStart,Wn);
-      for(const o of findChirpOnsets(win,ref,{sampleRate:sr,periodSec:PERIOD,tailSec:0.3})){
+      for(const o of findChirpOnsets(win,ref,{sampleRate:sr,periodSec:PERIOD,tailSec:0.45})){
         const absO=wStart+o;if(absO<=lastOnset+0.6*PERIOD*sr)continue;lastOnset=absO;
-        const pre=Math.round(0.01*sr),seg=read(absO-pre,Math.round(0.3*sr));
+        const pre=Math.round(0.01*sr),long=read(absO-pre,Math.round(0.44*sr)),seg=long.subarray(0,Math.round(0.3*sr));
         const temp=+$('temp').value,cal=+$('cal').value,r=liveRead(seg,ref,{sampleRate:sr,tempC:temp,cal});
-        onLiveRead(r,seg,sr,(performance.now()-t0)/1000,temp);}
+        try{const rt=rt60Estimate(long,ref,{sampleRate:sr,directLag:r.directLag});if(rt!=null){rtReads.push(rt);if(rtReads.length>9)rtReads.shift();}}catch{}
+        onLiveRead(r,seg,sr,(performance.now()-t0)/1000,temp,ref);}
     },200)});
   $('liveSweep').textContent='Stop live sweep';setMode('live',gyro==='ok'?'Rotate slowly in place, phone pointed at the walls. ~2 chirps/s.':'No gyro heading here: range, tracking and bat-vision are live; the 3D map needs a phone with orientation.');
   if(S.sweepSource!=='live'){S.sweep=[];S.sweepSource='live';S.plan=null;S.corners=[];}
   S.track=[];S.trackSource='live';S.dirty=true;
 }
-function onLiveRead(r,seg,sr,t,temp){
+function onLiveRead(r,seg,sr,t,temp,ref){
+  let mat=null;try{mat=materialGuess(seg,ref,{sampleRate:sr,tempC:temp,directLag:r.directLag,echoDistanceM:r.distanceM});}catch{}
+  showExp(mat,medianRt(),'LIVE');updateAr(r,mat);
   drawProfile(r.profile,'LIVE stream');
   drawSpectrogram(seg,sr,r.directLag,r.distanceM,'LIVE chirp + echo',temp);
   setBig(r.distanceM,`LIVE · ${r.profile.confidence}${r.distanceM==null?' (not claiming a distance)':''}${S.heading!=null?` · heading ${S.heading.toFixed(0)}°`:''}`);
@@ -404,6 +437,9 @@ $('live').onclick=async()=>{
         profiles.forEach((p,k)=>{if(k<profiles.length-1){waterfallRows.push(p);}});
         drawProfile(profiles[profiles.length-1],'LIVE chirp 5/5 (rows above: all 5)');
         try{drawSpectrogram(lastSeg,sr,lastDirect,profiles[profiles.length-1].confidentDistanceM,'LIVE chirp 5/5',temp);}catch{}
+        try{const rts=profiles.map((p,k)=>rt60Estimate(recorded.slice(k*spacing,(k+1)*spacing),ref,{sampleRate:sr,directLag:p.directLag})).filter(v=>v!=null);
+          rtReads.length=0;rtReads.push(...rts);
+          showExp(materialGuess(lastSeg,ref,{sampleRate:sr,tempC:temp,directLag:lastDirect,echoDistanceM:profiles[profiles.length-1].confidentDistanceM}),medianRt(),'LIVE');}catch{}
         setMode('live');setBig(s.count?s.medianM:null,`LIVE preflight · ${report.verdict.toUpperCase()}${report.errorM!=null?` · tape error ${(report.errorM*100).toFixed(0)} cm`:''}`);
         out.textContent=s.count?
           `Live wall estimate: ${s.medianM.toFixed(2)} m (median of ${s.count}/5 chirps, spread ${(s.spreadM*100).toFixed(0)} cm${s.reliable?', consistent':', INCONSISTENT \u2014 retry quieter/closer'})\nReads: ${reads.map(d=>d.toFixed(2)).join(', ')} m\nDirect path auto-calibrated at ${directMs.toFixed(0)} ms. Compare the median with a tape measure.`

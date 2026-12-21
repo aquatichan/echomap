@@ -22,7 +22,8 @@
      "Matched filter finds that shift. d = c·τ/2."
 1:45 **Doppler walk.** Live sweep running, someone walks toward the phone (or the phone moves toward the wall):
      range-vs-time graph slopes down, "−0.4 m/s approaching · contact in 3.1 s". Synthetic button as backup.
-2:05 **Proof panel.** Terminal `npm test` 28/28 (floor plan ±0.3 m, spectrogram, ring timing, noise refuses to
+2:05 **Proof panel.** Terminal `npm test` 33/33 (floor plan ±0.3 m, spectrogram, ring timing, noise refuses to
      fabricate), then the proof panel: synthetic stats labeled simulated-only.
+2:12 **Optional 8 s:** Camera overlay: crosshair on the wall, live distance plus "surface guess: hard (experimental)".
 2:20 **Limits.** Phone speaker isn't a beam, gyro drifts, accuracy is device-dependent; not a safety device.
      "Bats do it for free. So can your phone."

@@ -16,6 +16,8 @@ No hardware, no ML, no install, zero dependencies. Judges can run it on their ow
 | **Live sweep** | Chirps every 0.5 s while you rotate. Each confident read is pinned at its gyro heading. Feeds the radar, **3D room** (orbit/pinch), **floor plan** (Wall A–D, corners, width × depth), the range-vs-time graph (velocity, "contact in X s"), spectrogram, and echo profile. |
 | **Bat-vision** | Full-screen night-vision sonar. A wavefront ring expands at c (slowed ×60, as stated on screen), wall arcs flash when the echo returns, and distance labels mark the detected peaks. Runs on live chirps, or as a SIMULATED replay. |
 | **Live chirp ×5 (preflight)** | 5 chirps, median read, tape-measure error, PASS/MARGINAL/FAIL verdict, one-tap copy report. This is the only live-accuracy claim EchoMap makes. |
+| **Camera overlay** | Rear camera full-screen with a crosshair; the live distance and surface guess are pinned under it. |
+| **Experimental line** (under the big number) | Surface guess (hard / soft / mixed / opening) from the echo's high-vs-low band ratio, with confidence shown, labeled EXPERIMENTAL. Reverb RT60 (Schroeder, T20) → Sabine room-volume *range* with the assumptions stated, labeled ESTIMATE. Optional voice readout ("Wall, 2.0 meters"). |
 | **Synthetic room sweep / moving target** | The same detector on simulated echoes with known ground truth, labeled SIMULATED. |
 
 ## How it works
@@ -44,10 +46,11 @@ Parabolic interpolation gives sub-sample peak positions.
 **Files**
 - `src/dsp.mjs`: chirp, FFT, matched filter, peak picking, direct-path auto-calibration, 5-chirp median, echo profile + confidence gate, preflight report.
 - `src/scene.mjs`: gyro heading (iOS/Android), wrap-safe sweep binning, rotated-rectangle floor-plan fit, corner detection, 3D orbit projection, bat-vision wavefront timing, spectrogram, contact ETA, continuous-stream chirp onsets.
+- `src/acoustics.mjs`: band-split matched filter for the material guess, Schroeder RT60 with noise-floor subtraction, Sabine volume range.
 - `src/track.mjs`: Doppler-by-ranging velocity, room reconstruction, coherent averaging.
 - `src/sim.mjs`: deterministic synthetic room (direct + echoes + spreading loss + noise).
 - `index.html`: the whole app. Canvas only, no build step.
-- `test/`: **28 tests**, `node --test`.
+- `test/`: **33 tests**, `node --test`.
 
 ## Honesty: synthetic vs live
 - **Synthetic** (labeled SIMULATED in the UI): 240 single-wall trials (0.6–4.0 m, noise,
@@ -60,11 +63,16 @@ Parabolic interpolation gives sub-sample peak positions.
 - **Live 3D / floor plan are experimental.** A phone speaker is not a narrow beam, so the
   nearest echo is not always in the direction the phone points. Points sit at the gyro
   heading, which is drift-prone and only an approximation when the phone is upright.
+- **Material guess and room volume are experimental.** The material guess is validated only against a
+  synthetic low-passed echo (2-pole, 2.5 kHz) vs a flat one. The volume is a range spanning more than 10×,
+  because absorption is unknown. Neither is asserted as fact in the UI.
+- Live sweep points and the floor plan require a confident echo. The floor plan also needs ≥270° of
+  rotation, so a partial arc is never turned into a rectangle.
 - Prototype. Not a navigation, accessibility, medical, or safety device.
 
 ## Run it
 ```sh
-npm test       # 28/28
+npm test       # 33/33
 npm run demo   # http://localhost:8000. Synthetic modes need no permissions.
 ```
 Live modes need a secure context (localhost or GitHub Pages), mic permission, and the
